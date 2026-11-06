@@ -1,0 +1,58 @@
+package com.example.sprout.model;
+
+import java.time.LocalDate;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+
+/**
+ * ストリーク管理エンティティ（sprout_streak テーブル）
+ * ユーザー1人につき1レコード。連続記録日数を管理する。
+ * ストリークの判定は日付ベース（0:00〜23:59を1日として扱う）。
+ * JPA により DDL が自動生成される。
+ */
+@Entity
+@Table(name = "sprout_streak",
+    uniqueConstraints = @UniqueConstraint(columnNames = "user_id"))
+public class SproutStreak {
+
+  @Id
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
+  private Long id;
+
+  /** ユーザーID（1対1） */
+  @Column(name = "user_id", nullable = false)
+  private Long userId;
+
+  /** 現在の連続記録日数 */
+  @Column(name = "current_streak", nullable = false)
+  private int currentStreak = 0;
+
+  /** 最長連続記録日数 */
+  @Column(name = "longest_streak", nullable = false)
+  private int longestStreak = 0;
+
+  /** 最後に記録した日付（翌日に記録がなければストリークをリセット） */
+  @Column(name = "last_recorded_date")
+  private LocalDate lastRecordedDate;
+
+  public Long getId() { return id; }
+  public void setId(Long id) { this.id = id; }
+
+  public Long getUserId() { return userId; }
+  public void setUserId(Long userId) { this.userId = userId; }
+
+  public int getCurrentStreak() { return currentStreak; }
+  public void setCurrentStreak(int currentStreak) { this.currentStreak = currentStreak; }
+
+  public int getLongestStreak() { return longestStreak; }
+  public void setLongestStreak(int longestStreak) { this.longestStreak = longestStreak; }
+
+  public LocalDate getLastRecordedDate() { return lastRecordedDate; }
+  public void setLastRecordedDate(LocalDate lastRecordedDate) { this.lastRecordedDate = lastRecordedDate; }
+}
