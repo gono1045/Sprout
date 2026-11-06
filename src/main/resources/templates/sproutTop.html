@@ -53,6 +53,21 @@
                   </svg>
                   知識の実
                 </a>
+                <!-- タグ一覧リンク -->
+                <a th:href="@{/garden}"
+                   class="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold
+                          border border-[var(--line)] dark:border-gray-600
+                          bg-white/70 dark:bg-gray-700/60
+                          text-[var(--text-secondary)] hover:text-[var(--text-primary)]
+                          hover:bg-gray-50 dark:hover:bg-gray-600
+                          shadow-sm transition-colors duration-150"
+                   title="タグ一覧">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2a9 9 0 0 0-9 9c0 4.17 3.5 8.17 7.5 11a1 1 0 0 0 3 0C17.5 19.17 21 15.17 21 11a9 9 0 0 0-9-9z"/>
+                    <circle cx="12" cy="11" r="3"/>
+                  </svg>
+                  タグ一覧
+                </a>
                 <!-- ダークモード切替ボタン -->
                 <button class="btn-icon p-1 cursor-pointer" id="themeToggle" type="button" aria-label="テーマ切替"></button>
                 <div class="avatar-wrap relative">
@@ -93,7 +108,7 @@
     </header>
     <main class="px-8 py-6">
         <!-- ゲーミフィケーションバー（EXP進捗・ストリーク・デイリーEXP） -->
-        <div class="flex items-center gap-3 mb-5 px-4 py-3 rounded-2xl border border-gray-300 shadow-sm"
+        <div class="flex items-center gap-3 mb-5 px-4 py-3 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm"
              style="background: linear-gradient(180deg, #f8f5ec 0%, #eef2e8 100%);">
           <!-- ストリーク -->
           <div class="flex items-center gap-1.5 flex-none">
