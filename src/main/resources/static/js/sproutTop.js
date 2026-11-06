@@ -373,7 +373,7 @@ $(function () {
   }
 
   // ステージ閾値（SproutStage enum と同値）
-  var _STAGE_THRESHOLDS = [0, 300, 1000, 2500, 5000, 9500, 15600, 23000, 32000, 47000];
+  var _STAGE_THRESHOLDS = [0, 1000, 3200, 7000, 14500, 28500, 52000, 90000, 148000, 232000];
 
   /** 累計 EXP と現 Lv から、現レベル内の進捗(%)を返す */
   function _calcExpPct(exp, lv) {

@@ -1,6 +1,7 @@
 package com.example.sprout.controller;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 
 import com.example.sprout.form.SproutItemListForm;
+import com.example.sprout.model.GardenSlotViewModel;
 import com.example.sprout.model.SproutItemListDetail;
 import com.example.sprout.security.SproutUserDetails;
 import com.example.sprout.service.SproutItemListService;
@@ -36,7 +38,34 @@ public class SproutItemListController {
     model.addAttribute("items", sproutItemListService.init());
     model.addAttribute("loginId", sproutUserDetails.getLoginId());
 
+    // ゲーミフィケーション表示データ（G-8でDB連携に置き換え）
+    int mainTreeLv = 1;
+    int stageNo = (mainTreeLv - 1) / 10 + 1;
+    String prefix = (stageNo < 10) ? "0" : "";
+    String ext    = (stageNo == 8)  ? ".JPG" : ".PNG";
+    model.addAttribute("mainTreeLv",          mainTreeLv);
+    model.addAttribute("mainTreeStageName",   "種");
+    model.addAttribute("mainTreeStageImgSrc", "/img/stage" + prefix + stageNo + ext);
+    model.addAttribute("mainTreeExpPct",      0);
+    model.addAttribute("mainTreeExp",         0);
+    model.addAttribute("mainTreeNextLvExp",   1_000);
+    model.addAttribute("currentStreak",       0);
+    model.addAttribute("gardenSlots",         buildEmptyGardenSlots());
+    model.addAttribute("dailyEarned",         0);
+    model.addAttribute("dailyCapped",         false);
+
     return "sproutTop";
+  }
+
+  /** 庭園5枠スタブ（G-8でDB連携に置き換え） */
+  private List<GardenSlotViewModel> buildEmptyGardenSlots() {
+    List<GardenSlotViewModel> slots = new ArrayList<>();
+    for (int i = 1; i <= 5; i++) {
+      GardenSlotViewModel slot = new GardenSlotViewModel();
+      slot.setSlotNo(i);
+      slots.add(slot);
+    }
+    return slots;
   }
 
   /**
