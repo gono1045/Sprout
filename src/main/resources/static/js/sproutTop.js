@@ -138,7 +138,7 @@ $(function () {
           '<div class="tbl-cell sprout-link" data-inline-field="deadline">' + deadline + '</div>' +
           '<div class="tbl-cell sprout-link" data-inline-field="detail" title="' + escapeHtml(detailText) + '">' + detailDisplay + '</div>' +
           '<div class="tbl-cell text-xs text-gray-500">-</div>' +
-          '<div class="tbl-cell">' +
+          '<div class="tbl-cell flex items-center gap-1">' +
             (item._tagIds && item._tagIds.length > 0
               ? '<button class="btn-measure flex items-center justify-center w-7 h-7 rounded hover:bg-green-100 dark:hover:bg-green-900/30 text-gray-400 hover:text-green-600 transition" data-item-id="' + item.id + '" data-item-title="' + escapeHtml(item.title) + '" aria-label="工数計測" title="工数を計測する">' +
                   '<i data-lucide="timer" style="width:15px;height:15px;"></i>' +
@@ -147,6 +147,9 @@ $(function () {
                   '<i data-lucide="timer" style="width:15px;height:15px;"></i>' +
                 '</button>'
             ) +
+            '<button class="btn-record flex items-center justify-center w-7 h-7 rounded hover:bg-blue-50 dark:hover:bg-blue-900/30 text-gray-400 hover:text-blue-500 transition cursor-pointer" data-item-id="' + item.id + '" data-item-title="' + escapeHtml(item.title) + '" aria-label="記録" title="記録する">' +
+              '<i data-lucide="pencil" style="width:14px;height:14px;"></i>' +
+            '</button>' +
           '</div>'
         );
 
@@ -994,4 +997,123 @@ $(function () {
   // loadGrove完了後にloadItemsを呼ぶことで、_allTagDataを使った
   // タグ表示の一括初期化（N+1回避）を確実に効かせる
   loadGrove().always(loadItems);
+
+  // ===== G-4: 記録ポップアップ制御 =====
+  (function () {
+    var _presetItemId    = null;
+    var _presetItemTitle = null;
+
+    // applyScreenIdPrefix でIDが SCREEN_ID + '_' + id に変換されるため sid() で正引き
+    // sprout.util.getId は '#sproutTop_xxx' 形式のセレクタを返す
+    function sid(id) { return sprout.util.getId(SCREEN_ID, id); }
+    function $g4(id) { return $(sid(id)); }
+
+    function openModal(id)  { $g4(id).removeClass('hidden'); }
+    function closeModal(id) { $g4(id).addClass('hidden'); }
+    function closeAll() {
+      ['g4ChoiceModal','g4TaskModal','g4MemoModal','g4ExpModal'].forEach(closeModal);
+    }
+
+    // タスク選択肢を _allItems から構築
+    function buildTaskOptions(presetId) {
+      var $sel = $g4('g4TaskSelect').empty();
+      $sel.append('<option value="">タスクを選択...</option>');
+      if (typeof _allItems !== 'undefined') {
+        $.each(_allItems, function (_, item) {
+          var $opt = $('<option></option>').val(item.id).text(item.title);
+          if (String(item.id) === String(presetId)) $opt.prop('selected', true);
+          $sel.append($opt);
+        });
+      }
+    }
+
+    // 2択ポップアップを開く（プリセットタスクIDは任意）
+    function openChoice(presetItemId, presetItemTitle) {
+      _presetItemId    = presetItemId    || null;
+      _presetItemTitle = presetItemTitle || null;
+      openModal('g4ChoiceModal');
+    }
+
+    // フローティング記録ボタン
+    $g4('g4RecordBtn').on('click', function () { openChoice(); });
+
+    // タスク行の記録ボタン
+    $(_this.tableId)
+      .off('click.g4Record')
+      .on('click.g4Record', '.btn-record', function (e) {
+        e.stopPropagation();
+        openChoice($(this).data('item-id'), $(this).data('item-title'));
+      });
+
+    // 2択ポップアップ: 閉じる
+    $g4('g4ChoiceClose').add($g4('g4ChoiceBdrop')).on('click', function () { closeModal('g4ChoiceModal'); });
+
+    // 2択: タスク進捗を選択
+    $g4('g4SelectTask').on('click', function () {
+      closeModal('g4ChoiceModal');
+      buildTaskOptions(_presetItemId);
+      $g4('g4HourInput').val('');
+      $g4('g4MinInput').val('');
+      $g4('g4CompletedCheck').prop('checked', false);
+      openModal('g4TaskModal');
+    });
+
+    // 2択: 知識メモを選択
+    $g4('g4SelectMemo').on('click', function () {
+      closeModal('g4ChoiceModal');
+      $g4('g4MemoText').val('');
+      $g4('g4MemoCount').text('0');
+      openModal('g4MemoModal');
+    });
+
+    // タスク進捗モーダル: 閉じる
+    $g4('g4TaskClose').add($g4('g4TaskBdrop')).on('click', function () { closeModal('g4TaskModal'); });
+
+    // タスク進捗モーダル: 記録する（スタブ: G-8で実装）
+    $g4('g4TaskSaveBtn').on('click', function () {
+      var taskId    = $g4('g4TaskSelect').val();
+      var taskTitle = $g4('g4TaskSelect').find('option:selected').text();
+      var completed = $g4('g4CompletedCheck').is(':checked');
+      if (!taskId) { alert('タスクを選択してください'); return; }
+      // TODO(G-8): WorkLog保存 + EXP加算ロジックをここで呼ぶ
+      closeModal('g4TaskModal');
+      showExpModal(10, taskTitle);
+    });
+
+    // 知識メモ: 文字数カウント
+    $g4('g4MemoText').on('input', function () {
+      $g4('g4MemoCount').text($(this).val().length);
+    });
+
+    // 知識メモモーダル: 閉じる
+    $g4('g4MemoClose').add($g4('g4MemoBdrop')).on('click', function () { closeModal('g4MemoModal'); });
+
+    // 知識メモモーダル: キャプチャする（スタブ: G-8でDB保存・EXP加算を実装）
+    $g4('g4MemoSaveBtn').on('click', function () {
+      var text = $g4('g4MemoText').val().trim();
+      if (!text) { alert('メモを入力してください'); return; }
+      // TODO(G-8): POST /knowledge/save (workLogId不要の新エンドポイント)
+      closeModal('g4MemoModal');
+      showExpModal(10, '知識メモ');
+    });
+
+    // EXP獲得確認モーダル表示
+    function showExpModal(expGained, label) {
+      $g4('g4ExpGainedText').text('+' + expGained + ' EXP');
+      $g4('g4ExpBarLabel').text(label || '');
+      // EXPバーはスタブ（DOMから現在の進捗%を取得して表示）
+      var $fill = $('.grove-exp-bar-fill, [data-exp-fill]').first();
+      var pct = $fill.length ? (parseFloat($fill[0].style.width) || 0) : 0;
+      $g4('g4ExpBarFill').css('width', '0%');
+      openModal('g4ExpModal');
+      setTimeout(function () { $g4('g4ExpBarFill').css('width', pct + '%'); }, 50);
+    }
+
+    // EXP確認: OK
+    $g4('g4ExpOkBtn').on('click', function () { closeModal('g4ExpModal'); });
+
+    // Escキーで全モーダルを閉じる
+    $(document).on('keydown.g4', function (e) { if (e.key === 'Escape') closeAll(); });
+  }());
+  // ===== G-4 ここまで =====
 });
