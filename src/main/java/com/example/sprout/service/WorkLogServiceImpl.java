@@ -66,6 +66,9 @@ public class WorkLogServiceImpl implements WorkLogService {
   @Autowired
   private AiSummaryService aiSummaryService;
 
+  @Autowired
+  private SproutNotificationService notificationService;
+
   @Override
   @Transactional
   public WorkLogResult save(WorkLogForm form) {
@@ -192,6 +195,17 @@ public class WorkLogServiceImpl implements WorkLogService {
       } catch (Exception e) {
         logger.warn("AI要約生成に失敗しました（フォールバック: スキップ）", e);
         aiSummaryFailed = true;
+      }
+    }
+
+    // AI失敗時: DB更新 + 通知作成
+    if (aiSummaryFailed) {
+      try {
+        workLogDao.updateAiSummaryFailed(log.getId(), userId);
+        notificationService.create(userId, "AI_SUMMARY_FAILED",
+            "{\"workLogId\":" + log.getId() + "}");
+      } catch (Exception e) {
+        logger.error("AI失敗通知の作成に失敗しました workLogId={}", log.getId(), e);
       }
     }
 

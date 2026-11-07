@@ -17,14 +17,23 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import com.example.sprout.form.SproutItemListForm;
 import com.example.sprout.model.GardenSlotViewModel;
 import com.example.sprout.model.SproutItemListDetail;
+import com.example.sprout.model.SproutNotification;
+import com.example.sprout.security.AccessControlService;
 import com.example.sprout.security.SproutUserDetails;
 import com.example.sprout.service.SproutItemListService;
+import com.example.sprout.service.SproutNotificationService;
 
 @Controller
 public class SproutItemListController {
 
   @Autowired
   private SproutItemListService sproutItemListService;
+
+  @Autowired
+  private SproutNotificationService notificationService;
+
+  @Autowired
+  private AccessControlService accessControlService;
 
   /**
    * Top画面 初期表示
@@ -37,6 +46,11 @@ public class SproutItemListController {
     // タスク一覧取得
     model.addAttribute("items", sproutItemListService.init());
     model.addAttribute("loginId", sproutUserDetails.getLoginId());
+
+    // 未読通知
+    Long userId = accessControlService.getLoginUserId();
+    List<SproutNotification> notifications = notificationService.getUnread(userId);
+    model.addAttribute("notifications", notifications);
 
     // ゲーミフィケーション表示データ（G-8でDB連携に置き換え）
     int mainTreeLv = 1;

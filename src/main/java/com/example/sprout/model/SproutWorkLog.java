@@ -25,6 +25,8 @@ public class SproutWorkLog {
   private String memo;
   /** 付与した合計EXP */
   private int expTotal;
+  /** AI要約失敗フラグ */
+  private Boolean aiSummaryFailed = false;
   /** 作成日時 */
   private LocalDateTime createdAt;
 
@@ -54,6 +56,9 @@ public class SproutWorkLog {
 
   public int getExpTotal() { return expTotal; }
   public void setExpTotal(int expTotal) { this.expTotal = expTotal; }
+
+  public Boolean getAiSummaryFailed() { return aiSummaryFailed; }
+  public void setAiSummaryFailed(Boolean aiSummaryFailed) { this.aiSummaryFailed = aiSummaryFailed; }
 
   public LocalDateTime getCreatedAt() { return createdAt; }
   public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
