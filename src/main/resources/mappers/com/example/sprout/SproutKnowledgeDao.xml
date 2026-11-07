@@ -60,6 +60,7 @@
       , created_at
       , task_exp_given
       , last_edited_exp_at
+      , mebuki_water_given
     ) VALUES (
         #{userId}
       , #{workLogId,        jdbcType=BIGINT}
@@ -69,6 +70,7 @@
       , #{createdAt}
       , #{taskExpGiven}
       , #{lastEditedExpAt,  jdbcType=DATE}
+      , #{mebukiWaterGiven}
     )
   </insert>
 
@@ -145,6 +147,21 @@
   <update id="updateLastEditedExpAt">
     UPDATE sprout_knowledge
     SET last_edited_exp_at = #{lastEditedExpAt}
+    WHERE id      = #{id}
+      AND user_id = #{userId}
+  </update>
+
+  <select id="countTodayMebukiWaterGiven" resultType="int">
+    SELECT COUNT(*)
+    FROM sprout_knowledge
+    WHERE user_id           = #{userId}
+      AND mebuki_water_given = TRUE
+      AND created_at::date  = CURRENT_DATE
+  </select>
+
+  <update id="markMebukiWaterGiven">
+    UPDATE sprout_knowledge
+    SET mebuki_water_given = TRUE
     WHERE id      = #{id}
       AND user_id = #{userId}
   </update>

@@ -18,4 +18,7 @@ public interface SproutMainTreeDao {
   void updateExp(@Param("userId") Long userId,
                  @Param("totalExp") int totalExp,
                  @Param("lv") int lv);
+
+  /** めぶきのみず残高を加算する。 */
+  void incrementMebukiWater(@Param("userId") Long userId, @Param("amount") int amount);
 }

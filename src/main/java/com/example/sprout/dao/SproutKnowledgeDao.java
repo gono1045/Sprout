@@ -95,6 +95,20 @@ public interface SproutKnowledgeDao {
                               @Param("userId") Long userId);
 
   /**
+   * 今日めぶきのみずを付与した木の実の件数を返す
+   * @param userId ユーザーID
+   * @return 当日付与済み件数
+   */
+  int countTodayMebukiWaterGiven(@Param("userId") Long userId);
+
+  /**
+   * めぶきのみず付与済みフラグを TRUE にセットする
+   * @param id     木の実ID
+   * @param userId ユーザーID（所有チェック兼用）
+   */
+  void markMebukiWaterGiven(@Param("id") Long id, @Param("userId") Long userId);
+
+  /**
    * タグに紐づく木の実一覧をタスク名付きで取得する
    * @param tagId  タグID
    * @param userId ユーザーID
