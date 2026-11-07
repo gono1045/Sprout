@@ -1,5 +1,6 @@
 package com.example.sprout.service;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -9,9 +10,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.example.sprout.dao.SproutDailyExpLogDao;
+import com.example.sprout.dao.SproutMainTreeDao;
 import com.example.sprout.dao.WorkLogDao;
+import com.example.sprout.enums.SproutStage;
 import com.example.sprout.form.WorkLogForm;
 import com.example.sprout.model.AiSummaryResult;
+import com.example.sprout.model.SproutDailyExpLog;
+import com.example.sprout.model.SproutMainTree;
 import com.example.sprout.model.SproutWorkLog;
 import com.example.sprout.model.TagExpResult;
 import com.example.sprout.model.WorkLogResult;
@@ -32,8 +38,16 @@ public class WorkLogServiceImpl implements WorkLogService {
       DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'")
           .withZone(java.time.ZoneOffset.UTC);
 
+  private static final int DAILY_EXP_LIMIT = 200;
+
   @Autowired
   private WorkLogDao workLogDao;
+
+  @Autowired
+  private SproutMainTreeDao mainTreeDao;
+
+  @Autowired
+  private SproutDailyExpLogDao dailyExpLogDao;
 
   @Autowired
   private ExpCalculatorService expCalculatorService;
@@ -55,14 +69,22 @@ public class WorkLogServiceImpl implements WorkLogService {
     // EXP 計算
     int totalExp = expCalculatorService.calcExp(form.getDurationMin(), form.getSatisfaction());
 
+    // デイリー上限チェック（200EXP/日）
+    LocalDate today = LocalDate.now();
+    SproutDailyExpLog dailyLog = dailyExpLogDao.selectByUserIdAndDate(userId, today);
+    int alreadyEarned = (dailyLog != null) ? dailyLog.getEarnedExp() : 0;
+    int remaining = Math.max(0, DAILY_EXP_LIMIT - alreadyEarned);
+    int effectiveExp = Math.min(totalExp, remaining);
+    boolean dailyCapped = (effectiveExp < totalExp);
+
     // 対象タスクに紐づくタグ ID を取得
     List<Long> tagIds = tagListService.selectTagsByItemId(form.getItemId())
         .stream()
         .map(t -> t.getTagId())
         .collect(Collectors.toList());
 
-    // タグへ EXP 分配（結果を受け取る）
-    List<TagExpResult> tagResults = expCalculatorService.distributeExp(userId, tagIds, totalExp);
+    // タグへ EXP 分配（有効EXPのみ）
+    List<TagExpResult> tagResults = expCalculatorService.distributeExp(userId, tagIds, effectiveExp);
 
     // ワークログ保存
     SproutWorkLog log = new SproutWorkLog();
@@ -77,6 +99,43 @@ public class WorkLogServiceImpl implements WorkLogService {
     log.setCreatedAt(LocalDateTime.now());
 
     workLogDao.insert(log);
+
+    // メインツリーへ EXP 加算
+    boolean mainTreeLeveledUp = false;
+    int mainTreeLv = 1;
+    if (effectiveExp > 0) {
+      SproutMainTree tree = mainTreeDao.selectByUserId(userId);
+      if (tree == null) {
+        tree = new SproutMainTree();
+        tree.setUserId(userId);
+        tree.setTotalExp(effectiveExp);
+        tree.setLv(SproutStage.fromExp(effectiveExp).getLv());
+        tree.setMebukiWater(0);
+        tree.setCreatedAt(LocalDateTime.now());
+        tree.setUpdatedAt(LocalDateTime.now());
+        mainTreeDao.insert(tree);
+      } else {
+        int oldLv   = tree.getLv();
+        int newExp  = tree.getTotalExp() + effectiveExp;
+        int newLv   = SproutStage.fromExp(newExp).getLv();
+        mainTreeDao.updateExp(userId, newExp, newLv);
+        mainTreeLeveledUp = newLv > oldLv;
+        mainTreeLv = newLv;
+      }
+    }
+
+    // デイリーEXPログ更新
+    if (effectiveExp > 0) {
+      if (dailyLog == null) {
+        SproutDailyExpLog newLog = new SproutDailyExpLog();
+        newLog.setUserId(userId);
+        newLog.setLogDate(today);
+        newLog.setEarnedExp(effectiveExp);
+        dailyExpLogDao.insert(newLog);
+      } else {
+        dailyExpLogDao.addEarnedExp(userId, today, effectiveExp);
+      }
+    }
 
     // AI要約生成（memoが空でない場合のみ）
     String aiTitle        = null;
@@ -105,7 +164,7 @@ public class WorkLogServiceImpl implements WorkLogService {
 
     // レスポンス構築
     WorkLogResult result = new WorkLogResult();
-    result.setExpTotal(totalExp);
+    result.setExpTotal(effectiveExp);
     result.setDurationMin(form.getDurationMin());
     result.setTagResults(tagResults);
     result.setWorkLogId(log.getId());
@@ -113,6 +172,9 @@ public class WorkLogServiceImpl implements WorkLogService {
     result.setAiTitle(aiTitle);
     result.setAiSummary(aiSummary);
     result.setAiSummaryFailed(aiSummaryFailed);
+    result.setDailyCapped(dailyCapped);
+    result.setMainTreeLeveledUp(mainTreeLeveledUp);
+    result.setMainTreeLv(mainTreeLv);
     return result;
   }
 

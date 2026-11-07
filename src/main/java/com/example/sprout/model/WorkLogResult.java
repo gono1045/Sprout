@@ -23,6 +23,12 @@ public class WorkLogResult {
   private String aiSummary;
   /** AI要約生成に失敗した場合 true（LM Studio 未起動等） */
   private boolean aiSummaryFailed;
+  /** デイリー上限（200EXP）に達した場合 true */
+  private boolean dailyCapped;
+  /** メインツリーがLvアップした場合 true */
+  private boolean mainTreeLeveledUp;
+  /** メインツリーの新Lv */
+  private int mainTreeLv;
 
   public int getExpTotal()   { return expTotal; }
   public void setExpTotal(int v) { this.expTotal = v; }
@@ -47,4 +53,13 @@ public class WorkLogResult {
 
   public boolean isAiSummaryFailed() { return aiSummaryFailed; }
   public void setAiSummaryFailed(boolean v) { this.aiSummaryFailed = v; }
+
+  public boolean isDailyCapped() { return dailyCapped; }
+  public void setDailyCapped(boolean v) { this.dailyCapped = v; }
+
+  public boolean isMainTreeLeveledUp() { return mainTreeLeveledUp; }
+  public void setMainTreeLeveledUp(boolean v) { this.mainTreeLeveledUp = v; }
+
+  public int getMainTreeLv() { return mainTreeLv; }
+  public void setMainTreeLv(int v) { this.mainTreeLv = v; }
 }
