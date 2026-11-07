@@ -12,12 +12,14 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.example.sprout.dao.SproutDailyExpLogDao;
 import com.example.sprout.dao.SproutMainTreeDao;
+import com.example.sprout.dao.SproutStreakDao;
 import com.example.sprout.dao.WorkLogDao;
 import com.example.sprout.enums.SproutStage;
 import com.example.sprout.form.WorkLogForm;
 import com.example.sprout.model.AiSummaryResult;
 import com.example.sprout.model.SproutDailyExpLog;
 import com.example.sprout.model.SproutMainTree;
+import com.example.sprout.model.SproutStreak;
 import com.example.sprout.model.SproutWorkLog;
 import com.example.sprout.model.TagExpResult;
 import com.example.sprout.model.WorkLogResult;
@@ -48,6 +50,9 @@ public class WorkLogServiceImpl implements WorkLogService {
 
   @Autowired
   private SproutDailyExpLogDao dailyExpLogDao;
+
+  @Autowired
+  private SproutStreakDao streakDao;
 
   @Autowired
   private ExpCalculatorService expCalculatorService;
@@ -137,6 +142,34 @@ public class WorkLogServiceImpl implements WorkLogService {
       }
     }
 
+    // ストリーク更新
+    int streakDays = 0;
+    boolean streakBroken = false;
+    SproutStreak streak = streakDao.selectByUserId(userId);
+    if (streak == null) {
+      SproutStreak newStreak = new SproutStreak();
+      newStreak.setUserId(userId);
+      newStreak.setCurrentStreak(1);
+      newStreak.setLongestStreak(1);
+      newStreak.setLastRecordedDate(today);
+      streakDao.insert(newStreak);
+      streakDays = 1;
+    } else if (!today.equals(streak.getLastRecordedDate())) {
+      boolean continued = today.minusDays(1).equals(streak.getLastRecordedDate());
+      if (continued) {
+        int newCurrent = streak.getCurrentStreak() + 1;
+        int newLongest = Math.max(streak.getLongestStreak(), newCurrent);
+        streakDao.updateStreak(userId, newCurrent, newLongest, today);
+        streakDays = newCurrent;
+      } else {
+        streakBroken = streak.getCurrentStreak() > 0;
+        streakDao.updateStreak(userId, 1, streak.getLongestStreak(), today);
+        streakDays = 1;
+      }
+    } else {
+      streakDays = streak.getCurrentStreak();
+    }
+
     // AI要約生成（memoが空でない場合のみ）
     String aiTitle        = null;
     String aiSummary      = null;
@@ -175,6 +208,8 @@ public class WorkLogServiceImpl implements WorkLogService {
     result.setDailyCapped(dailyCapped);
     result.setMainTreeLeveledUp(mainTreeLeveledUp);
     result.setMainTreeLv(mainTreeLv);
+    result.setStreakDays(streakDays);
+    result.setStreakBroken(streakBroken);
     return result;
   }
 

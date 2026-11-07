@@ -62,4 +62,15 @@ public class WorkLogResult {
 
   public int getMainTreeLv() { return mainTreeLv; }
   public void setMainTreeLv(int v) { this.mainTreeLv = v; }
+
+  /** 更新後の連続記録日数 */
+  private int streakDays;
+  /** ストリークがリセットされた場合 true */
+  private boolean streakBroken;
+
+  public int getStreakDays() { return streakDays; }
+  public void setStreakDays(int v) { this.streakDays = v; }
+
+  public boolean isStreakBroken() { return streakBroken; }
+  public void setStreakBroken(boolean v) { this.streakBroken = v; }
 }
