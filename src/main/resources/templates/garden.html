@@ -76,6 +76,21 @@
               </svg>
               ホーム
             </a>
+            <!-- タスク一覧リンク -->
+            <a th:href="@{/tasks}"
+               class="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold
+                      border border-[var(--line)] dark:border-gray-600
+                      bg-white/70 dark:bg-gray-700/60
+                      text-[var(--text-secondary)] hover:text-[var(--text-primary)]
+                      hover:bg-gray-50 dark:hover:bg-gray-600
+                      shadow-sm transition-colors duration-150"
+               title="タスク一覧">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/>
+                <line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
+              </svg>
+              タスク一覧
+            </a>
             <!-- 知識の実リンク -->
             <a th:href="@{/knowledge}"
                class="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold
