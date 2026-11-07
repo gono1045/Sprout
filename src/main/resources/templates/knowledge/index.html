@@ -261,18 +261,82 @@
     <div class="header-inner h-full max-w-12xl mx-auto px-8 flex items-center justify-between">
       <a class="text-4xl font-bold sprout-logo-text" style="font-family: 'Merriweather', serif;" href="/">Sprout</a>
       <nav class="header-nav items-center gap-3 flex">
-        <a href="/" class="kn-back-link">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        <!-- ホームリンク -->
+        <a th:href="@{/}"
+           class="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold
+                  border border-[var(--line)] dark:border-gray-600
+                  bg-white/70 dark:bg-gray-700/60
+                  text-[var(--text-secondary)] hover:text-[var(--text-primary)]
+                  hover:bg-gray-50 dark:hover:bg-gray-600
+                  shadow-sm transition-colors duration-150"
+           title="ホーム">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+            <polyline points="9 22 9 12 15 12 15 22"/>
+          </svg>
+          ホーム
+        </a>
+        <!-- タスク一覧リンク -->
+        <a th:href="@{/tasks}"
+           class="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold
+                  border border-[var(--line)] dark:border-gray-600
+                  bg-white/70 dark:bg-gray-700/60
+                  text-[var(--text-secondary)] hover:text-[var(--text-primary)]
+                  hover:bg-gray-50 dark:hover:bg-gray-600
+                  shadow-sm transition-colors duration-150"
+           title="タスク一覧">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/>
+            <line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
+          </svg>
           タスク一覧
         </a>
+        <!-- タグ一覧リンク -->
+        <a th:href="@{/garden}"
+           class="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold
+                  border border-[var(--line)] dark:border-gray-600
+                  bg-white/70 dark:bg-gray-700/60
+                  text-[var(--text-secondary)] hover:text-[var(--text-primary)]
+                  hover:bg-gray-50 dark:hover:bg-gray-600
+                  shadow-sm transition-colors duration-150"
+           title="タグ一覧">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
+            <line x1="7" y1="7" x2="7.01" y2="7"/>
+          </svg>
+          タグ一覧
+        </a>
+        <!-- ダークモード切替 -->
         <button class="btn-icon p-1 cursor-pointer" id="themeToggle" type="button" aria-label="テーマ切替" style="background:none;border:none;color:var(--text-secondary,#555);display:flex;align-items:center;">
-          <!-- JS で moon / sun SVG を切り替える。lucide CDN 不要 -->
           <svg id="themeToggleIcon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
         </button>
-        <a th:href="@{/account/profile}" class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-semibold border border-transparent hover:border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors duration-150">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
-          <span th:text="${loginId}">ユーザー</span>
-        </a>
+        <!-- ユーザーメニュー -->
+        <div class="avatar-wrap relative">
+          <button id="userMenuButton" class="avatar w-9 h-9 rounded-full bg-green-700 text-white font-bold
+              flex items-center justify-center cursor-pointer"
+              th:text="${#strings.substring(loginId, 0, 1)}">U</button>
+          <div id="userMenuDropdown" class="header-dropdown hidden absolute right-0 top-11 min-w-[170px]
+              rounded-lg shadow-lg py-2 bg-white border border-gray-100">
+            <span class="dropdown-username block px-4 py-2 text-xs text-gray-400 border-b border-gray-100" th:text="${loginId}">user</span>
+            <a th:href="@{/account/profile}"
+               class="dropdown-item flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+              プロフィール
+            </a>
+            <a th:href="@{/account/settings}"
+               class="dropdown-item flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              アカウント設定
+            </a>
+            <div class="border-t border-gray-100 my-1"></div>
+            <form th:action="@{/logout}" method="post">
+              <button type="submit" class="dropdown-item flex items-center gap-2 w-full text-left px-4 py-2 text-sm hover:bg-gray-50 text-gray-500">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                ログアウト
+              </button>
+            </form>
+          </div>
+        </div>
       </nav>
     </div>
   </header>
@@ -682,6 +746,19 @@
         toggleBtn.addEventListener('click', function() {
           var next = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
           applyTheme(next);
+        });
+      }
+
+      // ユーザーメニュードロップダウン
+      var userMenuBtn  = document.getElementById('userMenuButton');
+      var userMenuDrop = document.getElementById('userMenuDropdown');
+      if (userMenuBtn && userMenuDrop) {
+        userMenuBtn.addEventListener('click', function(e) {
+          e.stopPropagation();
+          userMenuDrop.classList.toggle('hidden');
+        });
+        document.addEventListener('click', function() {
+          userMenuDrop.classList.add('hidden');
         });
       }
 

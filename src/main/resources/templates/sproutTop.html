@@ -2,314 +2,337 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="ja" class="text-[80%]">
   <head>
     <meta charset="UTF-8" />
-    <title>予定一覧</title>
-    <!-- Google Font -->
+    <title>Sprout</title>
     <link href="https://fonts.googleapis.com/css2?family=Merienda&family=Merriweather:wght@400;700&display=swap" rel="stylesheet">
-    <!-- flatpickr CSS -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
-    <!-- Tailwind -->
     <link rel="stylesheet" th:href="@{/css/output.css}">
-    <!-- favicon -->
     <link rel="icon" type="image/png" th:href="@{/img/favicon.ico}">
-    <!-- icon -->
     <script src="https://unpkg.com/lucide@latest" defer></script>
-    <!-- jQuery -->
     <script src="https://code.jquery.com/jquery-3.7.1.min.js" defer></script>
-    <!-- Day.js -->
     <script src="https://cdn.jsdelivr.net/npm/dayjs@1/dayjs.min.js" defer></script>
-    <!-- flatpickr -->
     <script src="https://cdn.jsdelivr.net/npm/flatpickr" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/ja.js" defer></script>
-    <!-- 自作JS（defer指定によりHTML解析をブロックしないようにし、表示の重さを軽減） -->
     <script th:src="@{/js/sprout-util.js}" defer></script>
     <script th:src="@{/js/sprout-message.js}" defer></script>
     <script th:src="@{/js/sprout-tags.js}" defer></script>
     <script th:src="@{/js/itemUpdateModal.js}" defer></script>
     <script th:src="@{/js/timerModal.js}" defer></script>
     <script th:src="@{/js/sproutTop.js}" defer></script>
+
+    <style>
+      html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; }
+
+      #gardenBg {
+        position: fixed; inset: 0; z-index: 0;
+        background-size: cover; background-position: center; background-repeat: no-repeat;
+      }
+
+
+      #gardenPlants {
+        position: fixed; inset: 0; z-index: 2; pointer-events: none;
+      }
+
+
+      /* HUD */
+      #gardenHud {
+        position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+        z-index: 20; white-space: nowrap;
+        display: flex; align-items: center; gap: 10px;
+        background: rgba(255,255,255,0.88);
+        border: 1px solid rgba(200,210,200,0.5);
+        border-radius: 999px;
+        padding: 7px 20px;
+        box-shadow: 0 2px 14px rgba(0,0,0,0.13);
+      }
+
+      /* タスクパネル */
+      #gardenTaskPanel {
+        position: fixed; top: 72px; left: 14px;
+        z-index: 20; width: 390px;
+        max-height: calc(100vh - 150px);
+        overflow-y: auto;
+        background: rgba(255,255,255,0.88);
+        border: 1px solid rgba(200,210,200,0.5);
+        border-radius: 14px;
+        padding: 13px 15px;
+        box-shadow: 0 2px 16px rgba(0,0,0,0.11);
+      }
+      #gardenTaskPanel::-webkit-scrollbar { width: 4px; }
+      #gardenTaskPanel::-webkit-scrollbar-thumb { background: rgba(45,74,56,0.25); border-radius: 2px; }
+
+      /* 昼夜切り替え */
+      #gardenThemeToggle {
+        position: fixed; top: 14px; right: 14px; z-index: 20;
+        width: 40px; height: 40px; border-radius: 50%;
+        background: rgba(255,255,255,0.88); border: 1px solid rgba(200,210,200,0.5);
+        display: flex; align-items: center; justify-content: center;
+        cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+        font-size: 20px; transition: transform 0.2s, box-shadow 0.2s;
+      }
+      #gardenThemeToggle:hover { transform: scale(1.1); box-shadow: 0 4px 16px rgba(0,0,0,0.18); }
+
+      /* 下部ボタン */
+      #gardenBottomBtns {
+        position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
+        z-index: 20; display: flex; gap: 56px;
+      }
+      .garden-btn {
+        display: flex; align-items: center; gap: 7px;
+        padding: 10px 28px; border-radius: 999px;
+        font-size: 14px; font-weight: 700;
+        border: none; cursor: pointer;
+        box-shadow: 0 3px 12px rgba(0,0,0,0.2);
+        text-decoration: none;
+        transition: transform 0.15s, box-shadow 0.15s;
+      }
+      .garden-btn:active { transform: scale(0.96); }
+      .garden-btn-green  { background: #3eaa5a; color: white; }
+      .garden-btn-blue   { background: #3a7bd5; color: white; }
+      .garden-btn-gray   { background: rgba(90,100,110,0.75); color: white; backdrop-filter: blur(4px); }
+
+      /* 共通ドロップダウン（全3ボタン共通） */
+      .garden-dropdown {
+        display: none; position: absolute; bottom: 52px; left: 50%;
+        transform: translateX(-50%);
+        min-width: 160px; background: white; border-radius: 10px;
+        box-shadow: 0 -4px 20px rgba(0,0,0,0.15);
+        border: 1px solid rgba(220,220,220,0.5); overflow: hidden; z-index: 100;
+      }
+      .garden-dropdown-item {
+        display: flex; align-items: center; gap: 8px;
+        padding: 9px 15px; font-size: 13px; color: #374151;
+        text-decoration: none; white-space: nowrap;
+      }
+      .garden-dropdown-item:hover { background: #f9fafb; }
+
+      /* ユーザードロップダウン */
+      #gardenUserDropdown a, #gardenUserDropdown button {
+        display: flex; align-items: center; gap: 8px;
+        padding: 8px 15px; font-size: 13px; color: #374151;
+        text-decoration: none; background: none; border: none;
+        width: 100%; cursor: pointer; text-align: left;
+      }
+      #gardenUserDropdown a:hover, #gardenUserDropdown button:hover {
+        background: #f9fafb;
+      }
+    </style>
   </head>
-<body class="font-body min-h-screen"
-      style="background-color: var(--paper); color: var(--text-primary);">
-  <div id="sproutTopRoot">
-    <!-- ヘッダー -->
-    <header class="header sticky top-0 z-50  h-20 border-b bg-[var(--paper)]">
-        <div class="header-inner h-full max-w-12xl mx-auto px-8 flex items-center justify-between">
-            <a class="text-4xl font-bold sprout-logo-text" style="font-family: 'Merriweather', serif;" href="/">Sprout</a>
-            <nav class="header-nav items-center gap-3 flex">
-                <!-- 知識の実リンク -->
-                <a th:href="@{/knowledge}"
-                   class="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold
-                          border border-[var(--line)] dark:border-gray-600
-                          bg-white/70 dark:bg-gray-700/60
-                          text-[var(--text-secondary)] hover:text-[var(--text-primary)]
-                          hover:bg-gray-50 dark:hover:bg-gray-600
-                          shadow-sm transition-colors duration-150"
-                   title="知識の実">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M12 20c-4.4 0-8-3.6-8-8 0-3.5 2-6.5 5-7.7"/>
-                    <path d="M12 20c4.4 0 8-3.6 8-8 0-3.5-2-6.5-5-7.7"/>
-                    <path d="M12 4 C12 4 13.5 2 16 2"/>
-                    <path d="M9 7 C10 5.5 11.5 4.5 12 4"/>
-                  </svg>
-                  知識の実
-                </a>
-                <!-- タグ一覧リンク -->
-                <a th:href="@{/garden}"
-                   class="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold
-                          border border-[var(--line)] dark:border-gray-600
-                          bg-white/70 dark:bg-gray-700/60
-                          text-[var(--text-secondary)] hover:text-[var(--text-primary)]
-                          hover:bg-gray-50 dark:hover:bg-gray-600
-                          shadow-sm transition-colors duration-150"
-                   title="タグ一覧">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M12 2a9 9 0 0 0-9 9c0 4.17 3.5 8.17 7.5 11a1 1 0 0 0 3 0C17.5 19.17 21 15.17 21 11a9 9 0 0 0-9-9z"/>
-                    <circle cx="12" cy="11" r="3"/>
-                  </svg>
-                  タグ一覧
-                </a>
-                <!-- ダークモード切替ボタン -->
-                <button class="btn-icon p-1 cursor-pointer" id="themeToggle" type="button" aria-label="テーマ切替"></button>
-                <div class="avatar-wrap relative">
-                    <!-- ユーザーボタン -->
-                    <button id="userMenuButton" class="avatar w-9 h-9 rounded-full bg-green-700 text-white font-bold 
-                        flex items-center justify-center cursor-pointer"
-                        th:text="${#strings.substring(loginId, 0, 1)}">U</button>
-                     <!-- ドロップダウン -->
-                     <div id="userMenuDropdown" class="header-dropdown hidden absolute right-0 top-11 min-w-[170px]
-                        rounded-lg shadow-lg py-2 bg-white border border-gray-100">
-                        <span class="dropdown-username block px-4 py-2 text-xs text-gray-400 border-b border-gray-100" th:text="${loginId}">user</span>
-                        <a th:href="@{/account/profile}"
-                           class="dropdown-item flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
-                          プロフィール
-                        </a>
-                        <a th:href="@{/account/password}"
-                           class="dropdown-item flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                          パスワード変更
-                        </a>
-                        <a th:href="@{/account/settings}"
-                           class="dropdown-item flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                          アカウント設定
-                        </a>
-                        <div class="border-t border-gray-100 my-1"></div>
-                        <form th:action="@{/logout}" method="post">
-                          <button type="submit" class="dropdown-item flex items-center gap-2 w-full text-left px-4 py-2 text-sm hover:bg-gray-50 text-gray-500">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-                            ログアウト
-                          </button>
-                        </form>
-                     </div>
-                </div>
-            </nav>
+
+  <body>
+
+    <!-- ================================================================
+         Layer 0: 背景画像（昼夜切り替え）
+         ================================================================ -->
+    <div id="gardenBg"></div>
+
+    <!-- ================================================================
+         Layer 1: SVG エネルギーライン（鳴動）
+         viewBox は実際の背景画像サイズ 1672×941 に合わせる
+         座標: 実測パイプ先端 → 小花壇パイプ先端
+         ================================================================ -->
+
+    <!-- ================================================================
+         Layer 2: 植物画像（各スロットの花壇上に配置）
+         ================================================================ -->
+    <div id="gardenPlants">
+      <!-- メインツリー（Lv1以外で表示） -->
+      <th:block th:if="${mainTreeLv != null and mainTreeLv > 1}">
+        <img th:src="${mainTreeStageImgSrc}" alt="メインツリー"
+             onerror="this.src='/img/plant_default.png'"
+             style="position:absolute; left:62.5%; top:8%; transform:translateX(-50%);
+                    width:150px; height:150px; object-fit:contain;">
+      </th:block>
+
+      <!-- スロット別植物（配置スロット順: 左遠, 左中, 下中央, 右中, 右遠） -->
+      <th:block th:each="slot,st : ${gardenSlots}">
+        <th:block th:if="${slot.tagId != null}">
+          <!-- スロット0: 左遠 -->
+          <img th:if="${st.index == 0}" th:src="${slot.plantImgPath}" alt="plant"
+               onerror="this.src='/img/plant_default.png'"
+               style="position:absolute; left:30%; top:40%; transform:translateX(-50%);
+                      width:70px; height:70px; object-fit:contain;">
+          <!-- スロット1: 左中 -->
+          <img th:if="${st.index == 1}" th:src="${slot.plantImgPath}" alt="plant"
+               onerror="this.src='/img/plant_default.png'"
+               style="position:absolute; left:43%; top:48%; transform:translateX(-50%);
+                      width:70px; height:70px; object-fit:contain;">
+          <!-- スロット2: 下中央 -->
+          <img th:if="${st.index == 2}" th:src="${slot.plantImgPath}" alt="plant"
+               onerror="this.src='/img/plant_default.png'"
+               style="position:absolute; left:57%; top:55%; transform:translateX(-50%);
+                      width:70px; height:70px; object-fit:contain;">
+          <!-- スロット3: 右中 -->
+          <img th:if="${st.index == 3}" th:src="${slot.plantImgPath}" alt="plant"
+               onerror="this.src='/img/plant_default.png'"
+               style="position:absolute; left:71%; top:48%; transform:translateX(-50%);
+                      width:70px; height:70px; object-fit:contain;">
+          <!-- スロット4: 右遠 -->
+          <img th:if="${st.index == 4}" th:src="${slot.plantImgPath}" alt="plant"
+               onerror="this.src='/img/plant_default.png'"
+               style="position:absolute; left:83%; top:40%; transform:translateX(-50%);
+                      width:70px; height:70px; object-fit:contain;">
+        </th:block>
+      </th:block>
+    </div>
+
+    <!-- ================================================================
+         Layer 3-A: HUD バー（上部中央）
+         ================================================================ -->
+    <div id="gardenHud">
+      <i data-lucide="sprout" style="width:17px;height:17px;color:#2d4a38;flex-shrink:0;"></i>
+      <span style="font-size:14px; font-weight:700; color:#2d4a38;">Lv.<span th:text="${mainTreeLv}">1</span></span>
+      <div style="width:150px; height:10px; background:rgba(45,74,56,0.12); border-radius:5px; overflow:hidden;">
+        <div style="height:100%; background:#4CAF50; border-radius:5px; transition:width 0.7s;"
+             th:style="'width:' + ${mainTreeExpPct} + '%'"></div>
+      </div>
+      <span style="font-size:11px; color:#5a7a65;">
+        <span th:text="${mainTreeExp}">0</span> / <span th:text="${mainTreeNextLvExp}">1000</span> EXP
+      </span>
+      <div style="width:1px; height:20px; background:rgba(45,74,56,0.2);"></div>
+      <i data-lucide="flame" style="width:16px;height:16px;color:#f97316;flex-shrink:0;"></i>
+      <span style="font-size:14px; font-weight:700; color:#f97316;" th:text="${currentStreak}">0</span>
+      <span style="font-size:12px; color:#f97316;">日継続中！</span>
+    </div>
+
+    <!-- ================================================================
+         Layer 3-B: タスクパネル（左）
+         ================================================================ -->
+    <div id="gardenTaskPanel">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <div style="display:flex; align-items:center; gap:6px;">
+          <i data-lucide="list-checks" style="width:15px;height:15px;color:#2d4a38;flex-shrink:0;"></i>
+          <span style="font-size:14px; font-weight:700; color:#2d4a38;">今日のタスク</span>
         </div>
-    </header>
-    <main class="px-8 py-6">
-        <!-- ゲーミフィケーションバー（EXP進捗・ストリーク・デイリーEXP） -->
-        <div class="flex items-center gap-3 mb-5 px-4 py-3 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm"
-             style="background: linear-gradient(180deg, #f8f5ec 0%, #eef2e8 100%);">
-          <!-- ストリーク -->
-          <div class="flex items-center gap-1.5 flex-none">
-            <i data-lucide="flame" class="flex-none" style="width:16px;height:16px;color:#fb923c;"></i>
-            <span class="font-bold text-orange-500 text-sm" th:text="${currentStreak}">0</span>
-            <span class="text-xs text-gray-600">日連続</span>
-          </div>
-          <div class="w-px h-5 bg-gray-300 flex-none"></div>
-          <!-- メインツリーEXPバー -->
-          <div class="flex-1 min-w-0">
-            <div class="flex justify-between items-baseline text-xs mb-1">
-              <span class="font-semibold text-gray-700">
-                メインツリー Lv.<span th:text="${mainTreeLv}">1</span>
-                <span class="ml-1 text-green-700" th:text="${mainTreeStageName}">種</span>
-              </span>
-              <span class="text-gray-600">
-                <span th:text="${mainTreeExp}">0</span> / <span th:text="${mainTreeNextLvExp}">1000</span> EXP
-              </span>
-            </div>
-            <div class="w-full bg-gray-300 rounded-full overflow-hidden" style="height:10px;">
-              <div class="h-full bg-green-400 rounded-full"
-                   th:style="'width:' + ${mainTreeExpPct} + '%'"></div>
-            </div>
-          </div>
-          <div class="w-px h-5 bg-gray-300 flex-none"></div>
-          <!-- デイリーEXP -->
-          <div class="flex-none text-xs text-gray-600 whitespace-nowrap">
-            本日 <span class="font-semibold" th:text="${dailyEarned}">0</span>/200 EXP
-            <span th:if="${dailyCapped}" class="ml-1 text-orange-500 font-semibold">（上限到達）</span>
-          </div>
-        </div>
+        <span id="gardenTaskCount"
+              style="font-size:11px; color:#5a7a65; background:rgba(90,158,114,0.15);
+                     padding:2px 10px; border-radius:20px;">...</span>
+      </div>
+      <div id="gardenTaskList">
+        <div style="text-align:center; color:rgba(45,74,56,0.35); font-size:12px; padding:14px 0;">読み込み中...</div>
+      </div>
+      <a th:href="@{/tasks}"
+         style="display:block; text-align:center; margin-top:10px; font-size:11px;
+                color:#5a7a65; text-decoration:none; opacity:0.75;">
+        すべてのタスクを見る →
+      </a>
+    </div>
 
-        <!-- Heroセクション（庭園） -->
-        <section class="mb-4 rounded-2xl overflow-hidden border border-gray-200 dark:border-gray-700 shadow-sm"
-                 style="background: linear-gradient(180deg, #f8f5ec 0%, #eef2e8 65%, #e4ecdf 100%);">
-          <div class="grid min-h-[210px]" style="grid-template-columns: 380px 1fr;">
-
-            <!-- メインツリー（左） -->
-            <div class="flex items-center gap-5 px-6 py-5 border-r border-dashed border-gray-300 dark:border-gray-600 relative">
-
-              <!-- Ring + Image（重ね合わせ） -->
-              <div class="relative flex-none flex items-center justify-center"
-                   style="width:152px; height:152px;">
-                <svg class="absolute inset-0" style="transform:rotate(-90deg);"
-                     width="152" height="152" viewBox="0 0 152 152">
-                  <circle cx="76" cy="76" r="68" fill="none" stroke="#e5e7eb" stroke-width="2.5"/>
-                  <circle cx="76" cy="76" r="68" fill="none"
-                    stroke="#4ade80" stroke-width="2.5" stroke-linecap="round"
-                    stroke-dasharray="427.3"
-                    th:attr="stroke-dashoffset=${427.3 * (100 - mainTreeExpPct) / 100}"
-                    class="transition-all duration-700"/>
-                </svg>
-                <img th:src="${mainTreeStageImgSrc}" alt="メインツリー"
-                  onerror="this.src='/img/plant_default.png'"
-                  class="object-contain relative z-10" style="width:110px; height:110px;">
-              </div>
-
-              <!-- Info -->
-              <div class="flex-1 min-w-0">
-                <div class="hero-label mb-1">メインツリー</div>
-                <p class="font-bold text-base text-emerald-700 mb-0.5" th:text="${mainTreeStageName}">種</p>
-                <p class="text-sm font-semibold text-green-600 mb-2">
-                  Lv. <span th:text="${mainTreeLv}">1</span>
-                </p>
-                <div class="flex justify-between text-xs text-gray-700 mb-1">
-                  <span>EXP</span>
-                  <span><span th:text="${mainTreeExp}">0</span> / <span th:text="${mainTreeNextLvExp}">1000</span></span>
-                </div>
-                <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden" style="height:8px;">
-                  <div class="h-full bg-green-400 rounded-full transition-all duration-700"
-                       th:style="'width:' + ${mainTreeExpPct} + '%'"></div>
-                </div>
-              </div>
-            </div>
-
-            <!-- マイガーデン（右・5スロット固定） -->
-            <div class="flex flex-col p-4 min-w-0">
-              <div class="hero-label mb-2.5">マイガーデン</div>
-              <div class="grid gap-2.5 flex-1" style="grid-template-columns: repeat(5, 1fr);">
-
-                <div th:each="slot : ${gardenSlots}"
-                     class="flex flex-col items-center justify-between rounded-xl p-2 text-center transition-all duration-200"
-                     th:classappend="${slot.tagId == null}
-                       ? 'border border-dashed border-gray-300 dark:border-gray-600 hover:border-green-400 hover:bg-green-50/40 dark:hover:bg-green-900/20 cursor-pointer'
-                       : 'border border-gray-200 dark:border-gray-600 bg-white/50 dark:bg-gray-700/50'">
-
-                  <!-- 空スロット -->
-                  <div th:if="${slot.tagId == null}"
-                       class="flex-1 flex flex-col items-center justify-center gap-1 py-2 w-full">
-                    <span class="text-2xl text-gray-300 dark:text-gray-500 leading-none">+</span>
-                    <span class="text-xs text-gray-400 dark:text-gray-500">タグを設定</span>
-                  </div>
-
-                  <!-- 植物スロット -->
-                  <th:block th:unless="${slot.tagId == null}">
-                    <img th:src="${slot.plantImgPath}" alt="plant"
-                         onerror="this.src='/img/plant_default.png'"
-                         class="object-contain mb-1" style="width:56px; height:56px;">
-                    <p class="text-xs font-semibold text-gray-700 dark:text-gray-200 truncate w-full"
-                       th:text="${slot.tagName}">タグ名</p>
-                    <p class="text-xs text-gray-500 dark:text-gray-400">
-                      Lv.<span th:text="${slot.lv}">1</span>
-                      <span class="ml-0.5" th:text="${slot.stageName}">種</span>
-                    </p>
-                    <div class="w-full bg-gray-200 dark:bg-gray-600 rounded-full overflow-hidden mt-1" style="height:6px;">
-                      <div class="h-full bg-green-400 rounded-full" th:style="'width:' + ${slot.expPct} + '%'"></div>
-                    </div>
-                  </th:block>
-
-                </div>
-              </div>
-            </div>
-
-          </div>
-        </section>
-        <!-- ツールバー -->
-        <div class="flex flex-wrap items-center gap-2 mb-2">
-          <!-- 新規ボタン -->
-          <button id="createTaskModalButton" type="button"
-            class="px-4 py-1.5 bg-emerald-600 text-white text-sm font-semibold
-                   rounded-full hover:bg-emerald-500 active:scale-95 transition shadow-sm">
-            ＋ 新規
-          </button>
-          <!-- 完了済み表示切替 -->
-          <button id="toggleCompletedBtn" type="button"
-            class="px-4 py-1.5 bg-white/80 dark:bg-gray-700 text-gray-600 dark:text-gray-300
-                   text-sm rounded-full border border-gray-300 dark:border-gray-600
-                   hover:bg-gray-50 dark:hover:bg-gray-600 active:scale-95 transition shadow-sm">
-            完了済みを表示
-          </button>
-          <!-- インライン検索 -->
-          <div class="relative ml-auto flex items-center">
-            <span class="absolute left-3 text-gray-400 pointer-events-none flex items-center">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="11" cy="11" r="6"/><line x1="20" y1="20" x2="16" y2="16"/>
-              </svg>
-            </span>
-            <input id="taskSearchInput" type="text" placeholder="検索" autocomplete="off"
-              class="pl-8 pr-4 py-1.5 w-72 text-sm bg-white/80 dark:bg-gray-700 border border-gray-300
-                  dark:border-gray-600 rounded-full focus:outline-none focus:ring-2 focus:ring-emerald-400
-                  dark:text-gray-200 transition" />
-          </div>
-        </div>
-        <!-- 予定一覧テーブル -->
-        <div>
-          <div class="overflow-x-auto overflow-y-auto min-h-[20rem]">
-            <div id="sproutTable"
-                 class="min-w-full bg-white/80 dark:bg-gray-800/80 rounded-lg shadow overflow-hidden">
-              <!-- ヘッダー -->
-              <div class="tbl-row tbl-header text-sm font-semibold text-sprout-content
-                          bg-gray-50 dark:bg-gray-700/50 border-b border-gray-200 dark:border-gray-700">
-                <div class="tbl-cell"></div>
-                <div class="tbl-cell">タイトル</div>
-                <div class="tbl-cell" style="padding-left: 1.25rem;">タグ</div>
-                <div class="tbl-cell">ステータス</div>
-                <div class="tbl-cell">優先度</div>
-                <div class="tbl-cell">締切</div>
-                <div class="tbl-cell">詳細</div>
-                <div class="tbl-cell">工数</div>
-                <div class="tbl-cell"></div>
-              </div>
-              <div id="sproutTableBody"></div>
-            </div>
-          </div>
-        </div>
-        <!-- すべてのタスクを確認 -->
-        <div class="flex justify-center mt-3 mb-1">
-          <a th:href="@{/tasks}"
-             class="text-sm text-[var(--text-secondary)] hover:text-green-600 transition flex items-center gap-1">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M9 18l6-6-6-6"/>
-            </svg>
-            すべてのタスクを確認
-          </a>
-        </div>
-    </main>
-
-    <!-- ============================================================
-         G-4: 記録フローティングボタン
-         ============================================================ -->
-    <button id="g4RecordBtn" type="button"
-            class="z-40 flex items-center gap-2 rounded-full text-sm font-bold shadow-xl
-                   bg-green-600 text-white transition-all cursor-pointer"
-            style="position:fixed; bottom:24px; left:50%; transform:translateX(-50%);
-                   padding:0.75rem 1.75rem;">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-           stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/>
-      </svg>
-      記録
+    <!-- ================================================================
+         Layer 3-C: 昼夜切り替えボタン（右上）
+         ================================================================ -->
+    <button id="gardenThemeToggle" type="button" title="昼夜切り替え">
+      <i id="gardenThemeIcon" data-lucide="sun" style="width:20px;height:20px;color:#2d4a38;"></i>
     </button>
 
-    <!-- ============================================================
+    <!-- ================================================================
+         Layer 3-D: 下部ボタン（3つ全てドロップダウン方式で統一）
+         ================================================================ -->
+    <div id="gardenBottomBtns">
+
+      <!-- タグ・タスク一覧 -->
+      <div style="position:relative;">
+        <button id="gardenNavBtn" type="button" class="garden-btn garden-btn-blue">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
+            <line x1="7" y1="7" x2="7.01" y2="7"/>
+          </svg>
+          タグ・タスク
+        </button>
+        <div id="gardenNavDropdown" class="garden-dropdown">
+          <a th:href="@{/garden}" class="garden-dropdown-item">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/>
+            </svg>
+            タグ一覧
+          </a>
+          <a th:href="@{/tasks}" class="garden-dropdown-item">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/>
+              <line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
+            </svg>
+            タスク一覧
+          </a>
+        </div>
+      </div>
+
+      <!-- 記録（G-4フロー起動） -->
+      <div style="position:relative;">
+        <button id="gardenRecordMenuBtn" type="button" class="garden-btn garden-btn-green">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+          </svg>
+          記録
+        </button>
+        <div id="gardenRecordDropdown" class="garden-dropdown">
+          <button id="gardenRecordBtn" type="button" class="garden-dropdown-item" style="width:100%;background:none;border:none;cursor:pointer;text-align:left;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+            </svg>
+            タスク進捗
+          </button>
+          <button id="gardenMemoBtn" type="button" class="garden-dropdown-item" style="width:100%;background:none;border:none;cursor:pointer;text-align:left;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+            </svg>
+            知識メモ
+          </button>
+        </div>
+      </div>
+
+      <!-- 設定 -->
+      <div style="position:relative;">
+        <button id="gardenSettingsBtn" type="button" class="garden-btn garden-btn-gray">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+          設定
+        </button>
+        <div id="gardenSettingsDropdown" class="garden-dropdown">
+          <span style="display:block; padding:8px 15px; font-size:11px; color:#9ca3af;
+                        border-bottom:1px solid #f3f4f6;" th:text="${loginId}">user</span>
+          <a th:href="@{/knowledge}" class="garden-dropdown-item">
+            <i data-lucide="leaf" style="width:14px;height:14px;flex-shrink:0;"></i> 知識の実
+          </a>
+          <a th:href="@{/account/profile}" class="garden-dropdown-item">
+            <i data-lucide="user" style="width:14px;height:14px;flex-shrink:0;"></i> プロフィール
+          </a>
+          <a th:href="@{/account/settings}" class="garden-dropdown-item">
+            <i data-lucide="settings" style="width:14px;height:14px;flex-shrink:0;"></i> アカウント設定
+          </a>
+          <div style="border-top:1px solid #f3f4f6; margin:4px 0;"></div>
+          <form th:action="@{/logout}" method="post">
+            <button type="submit" class="garden-dropdown-item" style="width:100%;background:none;border:none;cursor:pointer;text-align:left;">
+              <i data-lucide="log-out" style="width:14px;height:14px;flex-shrink:0;"></i> ログアウト
+            </button>
+          </form>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ================================================================
+         sproutTopRoot（非表示 — sproutTop.js が使用する DOM を保持）
+         ================================================================ -->
+    <div id="sproutTopRoot" style="display:none;">
+      <button id="createTaskModalButton" type="button"></button>
+      <button id="toggleCompletedBtn" type="button"></button>
+      <input id="taskSearchInput" type="text" />
+      <div id="sproutTable">
+        <div id="sproutTableBody"></div>
+      </div>
+      <!-- applyScreenIdPrefix の変換対象とするためここに配置 -->
+      <button id="g4RecordBtn" type="button"></button>
+    </div>
+
+    <!-- ================================================================
          G-4: 2択選択ポップアップ
-         ============================================================ -->
-    <div id="g4ChoiceModal" class="fixed inset-0 z-50 flex items-center justify-center hidden">
-      <div class="absolute inset-0 bg-black/40" id="g4ChoiceBdrop"></div>
+         ================================================================ -->
+    <div id="sproutTop_g4ChoiceModal" class="fixed inset-0 z-50 flex items-center justify-center hidden">
+      <div class="absolute inset-0 bg-black/40" id="sproutTop_g4ChoiceBdrop"></div>
       <div class="relative rounded-2xl shadow-2xl mx-4" style="background: var(--paper); width: 15rem; padding: 1.5rem 1.25rem;">
         <div class="flex flex-col items-center" style="gap: 0.625rem;">
-          <!-- タスク進捗 -->
-          <button id="g4SelectTask" type="button"
+          <button id="sproutTop_g4SelectTask" type="button"
                   class="rounded-xl text-sm font-semibold text-white cursor-pointer
                          bg-green-600 hover:bg-green-500 active:scale-95 transition flex items-center gap-2"
                   style="padding: 0.6rem 1.5rem; margin-top: 0.25rem; margin-bottom: 0.25rem; width: 10rem; justify-content: center;">
@@ -318,8 +341,7 @@
             </svg>
             タスク進捗
           </button>
-          <!-- 知識メモ -->
-          <button id="g4SelectMemo" type="button"
+          <button id="sproutTop_g4SelectMemo" type="button"
                   class="rounded-xl text-sm font-semibold text-white cursor-pointer
                          bg-green-600 hover:bg-green-500 active:scale-95 transition flex items-center gap-2"
                   style="padding: 0.6rem 1.5rem; margin-top: 0.25rem; margin-bottom: 0.25rem; width: 10rem; justify-content: center;">
@@ -328,8 +350,7 @@
             </svg>
             知識メモ
           </button>
-          <!-- 閉じる -->
-          <button id="g4ChoiceClose" type="button"
+          <button id="sproutTop_g4ChoiceClose" type="button"
                   class="rounded-xl text-sm font-semibold cursor-pointer transition active:scale-95"
                   style="padding: 0.5rem 1.5rem; margin-top: 0.5rem;
                          background: var(--surface-alt, #e5e7eb); color: var(--text-secondary, #6b7280);">
@@ -339,50 +360,41 @@
       </div>
     </div>
 
-    <!-- ============================================================
+    <!-- ================================================================
          G-4: タスク進捗記録モーダル
-         ============================================================ -->
-    <div id="g4TaskModal" class="fixed inset-0 z-50 flex items-center justify-center hidden">
-      <div class="absolute inset-0 bg-black/40" id="g4TaskBdrop"></div>
-      <div class="relative rounded-2xl shadow-2xl p-6 w-96 mx-4"
-           style="background: var(--paper);">
-        <button id="g4TaskClose"
+         ================================================================ -->
+    <div id="sproutTop_g4TaskModal" class="fixed inset-0 z-50 flex items-center justify-center hidden">
+      <div class="absolute inset-0 bg-black/40" id="sproutTop_g4TaskBdrop"></div>
+      <div class="relative rounded-2xl shadow-2xl p-6 w-96 mx-4" style="background: var(--paper);">
+        <button id="sproutTop_g4TaskClose"
                 class="absolute top-3 right-4 text-xl text-gray-400 hover:text-gray-600 leading-none"
                 type="button">✕</button>
         <p class="font-bold text-base mb-4" style="color: var(--text-primary);">タスク進捗を記録</p>
-
-        <!-- タスク選択 -->
         <label class="block text-xs font-semibold text-gray-500 mb-1">タスク</label>
-        <select id="g4TaskSelect"
+        <select id="sproutTop_g4TaskSelect"
                 class="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600
                        bg-white dark:bg-gray-700 text-sm text-gray-700 dark:text-gray-200 mb-4
                        focus:outline-none focus:ring-2 focus:ring-green-400">
           <option value="">タスクを選択...</option>
         </select>
-
-        <!-- 工数入力 -->
         <label class="block text-xs font-semibold text-gray-500 mb-1">作業時間</label>
         <div class="flex items-center gap-2 mb-4">
-          <input id="g4HourInput" type="number" min="0" max="23" placeholder="0"
+          <input id="sproutTop_g4HourInput" type="number" min="0" max="23" placeholder="0"
                  class="w-20 px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600
                         bg-white dark:bg-gray-700 text-sm text-center text-gray-700 dark:text-gray-200
                         focus:outline-none focus:ring-2 focus:ring-green-400" />
           <span class="text-sm text-gray-500">時間</span>
-          <input id="g4MinInput" type="number" min="0" max="59" placeholder="0"
+          <input id="sproutTop_g4MinInput" type="number" min="0" max="59" placeholder="0"
                  class="w-20 px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600
                         bg-white dark:bg-gray-700 text-sm text-center text-gray-700 dark:text-gray-200
                         focus:outline-none focus:ring-2 focus:ring-green-400" />
           <span class="text-sm text-gray-500">分</span>
         </div>
-
-        <!-- 完了チェック -->
         <label class="flex items-center gap-2 mb-5 cursor-pointer">
-          <input id="g4CompletedCheck" type="checkbox"
-                 class="w-4 h-4 rounded accent-green-600 cursor-pointer" />
+          <input id="sproutTop_g4CompletedCheck" type="checkbox" class="w-4 h-4 rounded accent-green-600 cursor-pointer" />
           <span class="text-sm text-gray-600 dark:text-gray-300">タスクを完了にする</span>
         </label>
-
-        <button id="g4TaskSaveBtn" type="button"
+        <button id="sproutTop_g4TaskSaveBtn" type="button"
                 class="w-full py-2.5 rounded-xl text-sm font-semibold text-white
                        bg-green-600 hover:bg-green-500 active:scale-95 transition">
           記録する
@@ -390,29 +402,26 @@
       </div>
     </div>
 
-    <!-- ============================================================
+    <!-- ================================================================
          G-4: 知識メモモーダル
-         ============================================================ -->
-    <div id="g4MemoModal" class="fixed inset-0 z-50 flex items-center justify-center hidden">
-      <div class="absolute inset-0 bg-black/40" id="g4MemoBdrop"></div>
-      <div class="relative rounded-2xl shadow-2xl p-6 w-96 mx-4"
-           style="background: var(--paper);">
-        <button id="g4MemoClose"
+         ================================================================ -->
+    <div id="sproutTop_g4MemoModal" class="fixed inset-0 z-50 flex items-center justify-center hidden">
+      <div class="absolute inset-0 bg-black/40" id="sproutTop_g4MemoBdrop"></div>
+      <div class="relative rounded-2xl shadow-2xl p-6 w-96 mx-4" style="background: var(--paper);">
+        <button id="sproutTop_g4MemoClose"
                 class="absolute top-3 right-4 text-xl text-gray-400 hover:text-gray-600 leading-none"
                 type="button">✕</button>
         <p class="font-bold text-base mb-1" style="color: var(--text-primary);">知識メモをキャプチャ</p>
         <p class="text-xs text-gray-400 mb-4">今日学んだことを一言でメモしよう</p>
-
-        <textarea id="g4MemoText" rows="4" placeholder="例: Spring の @Transactional は同一クラス内の呼び出しでは効かない"
+        <textarea id="sproutTop_g4MemoText" rows="4" placeholder="例: Spring の @Transactional は同一クラス内の呼び出しでは効かない"
                   class="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600
                          bg-white dark:bg-gray-700 text-sm text-gray-700 dark:text-gray-200
                          focus:outline-none focus:ring-2 focus:ring-blue-400 resize-none mb-4"
                   maxlength="200"></textarea>
         <p class="text-right text-xs text-gray-400 -mt-3 mb-4">
-          <span id="g4MemoCount">0</span>/200
+          <span id="sproutTop_g4MemoCount">0</span>/200
         </p>
-
-        <button id="g4MemoSaveBtn" type="button"
+        <button id="sproutTop_g4MemoSaveBtn" type="button"
                 class="w-full py-2.5 rounded-xl text-sm font-semibold text-white
                        bg-blue-500 hover:bg-blue-400 active:scale-95 transition">
           キャプチャする
@@ -420,28 +429,25 @@
       </div>
     </div>
 
-    <!-- ============================================================
+    <!-- ================================================================
          G-4: EXP獲得確認モーダル
-         ============================================================ -->
-    <div id="g4ExpModal" class="fixed inset-0 z-50 flex items-center justify-center hidden">
+         ================================================================ -->
+    <div id="sproutTop_g4ExpModal" class="fixed inset-0 z-50 flex items-center justify-center hidden">
       <div class="absolute inset-0 bg-black/40"></div>
-      <div class="relative rounded-2xl shadow-2xl p-6 w-80 mx-4 text-center"
-           style="background: var(--paper);">
+      <div class="relative rounded-2xl shadow-2xl p-6 w-80 mx-4 text-center" style="background: var(--paper);">
         <div class="text-4xl mb-2">🌱</div>
         <p class="font-bold text-base mb-1" style="color: var(--text-primary);">木の実を獲得！</p>
-        <p class="text-2xl font-bold text-green-600 mb-4" id="g4ExpGainedText">+10 EXP</p>
-        <!-- EXPバー（スタブ） -->
+        <p class="text-2xl font-bold text-green-600 mb-4" id="sproutTop_g4ExpGainedText">+10 EXP</p>
         <div class="mb-5">
           <div class="flex justify-between text-xs text-gray-500 mb-1">
-            <span id="g4ExpBarLabel">メインツリー Lv.1</span>
-            <span id="g4ExpBarValues">0 / 1000 EXP</span>
+            <span id="sproutTop_g4ExpBarLabel">メインツリー Lv.1</span>
+            <span id="sproutTop_g4ExpBarValues">0 / 1000 EXP</span>
           </div>
           <div class="rounded-full overflow-hidden" style="height:8px; background: rgba(0,0,0,0.1);">
-            <div id="g4ExpBarFill" class="h-full bg-green-400 rounded-full transition-all duration-700"
-                 style="width: 0%;"></div>
+            <div id="sproutTop_g4ExpBarFill" class="h-full bg-green-400 rounded-full transition-all duration-700" style="width: 0%;"></div>
           </div>
         </div>
-        <button id="g4ExpOkBtn" type="button"
+        <button id="sproutTop_g4ExpOkBtn" type="button"
                 class="w-full py-2.5 rounded-xl text-sm font-semibold text-white
                        bg-green-600 hover:bg-green-500 active:scale-95 transition">
           OK
@@ -449,6 +455,107 @@
       </div>
     </div>
 
-  </div>
-</body>
+    <!-- ================================================================
+         Garden インラインスクリプト
+         ================================================================ -->
+    <script>
+      // 昼夜状態管理
+      var _isDay = null;
+      var _bgTs = Date.now();
+      function applyBg(day) {
+        _isDay = day;
+        var src = (day ? '/img/garden_bg_night.webp' : '/img/garden_bg_day.webp') + '?v=' + _bgTs;
+        document.getElementById('gardenBg').style.backgroundImage = "url('" + src + "')";
+        var icon = document.getElementById('gardenThemeIcon');
+        if (icon) { icon.setAttribute('data-lucide', day ? 'sun' : 'moon'); if (window.lucide) lucide.createIcons(); }
+      }
+      // 初期値: 時刻ベース自動
+      (function() {
+        var h = new Date().getHours();
+        applyBg(h >= 6 && h < 18);
+      })();
+
+      document.addEventListener('DOMContentLoaded', function() {
+        // lucide
+        if (window.lucide) lucide.createIcons();
+
+        // 昼夜切り替えボタン
+        document.getElementById('gardenThemeToggle').addEventListener('click', function() {
+          applyBg(!_isDay);
+        });
+
+        // 下部ボタン ドロップダウン共通制御
+        (function() {
+          var dropMap = [
+            { btnId: 'gardenNavBtn',        dropId: 'gardenNavDropdown' },
+            { btnId: 'gardenRecordMenuBtn', dropId: 'gardenRecordDropdown' },
+            { btnId: 'gardenSettingsBtn',   dropId: 'gardenSettingsDropdown' },
+          ];
+          function closeAll() {
+            dropMap.forEach(function(d) {
+              var el = document.getElementById(d.dropId);
+              if (el) el.style.display = 'none';
+            });
+          }
+          dropMap.forEach(function(d) {
+            var btn  = document.getElementById(d.btnId);
+            var drop = document.getElementById(d.dropId);
+            if (!btn || !drop) return;
+            btn.addEventListener('click', function(e) {
+              e.stopPropagation();
+              var isOpen = drop.style.display !== 'none';
+              closeAll();
+              if (!isOpen) drop.style.display = 'block';
+            });
+          });
+          document.addEventListener('click', closeAll);
+        })();
+
+        // 記録ドロップダウン内: タスク進捗 → G-4フロー
+        document.getElementById('gardenRecordBtn').addEventListener('click', function(e) {
+          e.stopPropagation();
+          var btn = document.getElementById('sproutTop_g4RecordBtn');
+          if (btn) btn.click();
+        });
+
+
+        // タスクパネル（sproutTableBody の内容をミラー）
+        function renderGardenTasks() {
+          var tbody = document.getElementById('sproutTableBody');
+          var rows = tbody ? tbody.querySelectorAll('.tbl-data-row') : [];
+          var list = document.getElementById('gardenTaskList');
+          var countEl = document.getElementById('gardenTaskCount');
+          var items = [];
+
+          rows.forEach(function(row) {
+            var cells = row.querySelectorAll('.tbl-cell');
+            if (cells.length < 3) return;
+            var title = cells[1] ? cells[1].textContent.trim() : '';
+            var tagSpan = cells[2] ? cells[2].querySelector('span, a') : null;
+            var tagName = tagSpan ? tagSpan.textContent.trim() : '';
+            if (title) items.push({ title: title, tag: tagName });
+          });
+
+          countEl.textContent = items.length + '件';
+          if (items.length === 0) {
+            list.innerHTML = '<div style="text-align:center;color:rgba(45,74,56,0.35);font-size:12px;padding:14px 0;">タスクがありません</div>';
+            return;
+          }
+          list.innerHTML = items.map(function(item) {
+            return '<div style="display:flex;align-items:center;gap:7px;padding:7px 0;border-bottom:1px solid rgba(45,74,56,0.07);">'
+              + '<div style="width:17px;height:17px;border-radius:50%;border:1.5px solid rgba(45,74,56,0.3);flex-shrink:0;"></div>'
+              + '<span style="flex:1;font-size:13px;color:#2d4a38;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + item.title + '</span>'
+              + (item.tag ? '<span style="font-size:10px;padding:2px 7px;border-radius:12px;background:rgba(90,158,114,0.15);color:#2d6b3e;white-space:nowrap;flex-shrink:0;">' + item.tag + '</span>' : '')
+              + '</div>';
+          }).join('');
+        }
+
+        var tbody = document.getElementById('sproutTableBody');
+        if (tbody) {
+          new MutationObserver(renderGardenTasks).observe(tbody, { childList: true, subtree: true });
+        }
+      });
+    </script>
+
+  </body>
 </html>
