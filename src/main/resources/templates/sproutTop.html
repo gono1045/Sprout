@@ -333,8 +333,8 @@
     <div id="sprigDialogOverlay">
       <div id="sprigDialog">
         <img id="sprigImg" src="/img/sprig/sprig-sad.png"
-             onerror="this.style.display='none'" alt="スプリグ">
-        <div id="sprigName">スプリグ</div>
+             onerror="this.style.display='none'" alt="Sprigu">
+        <div id="sprigName">Sprigu</div>
         <div id="sprigBubble">AIがうまく動かなかったみたい…<br>もう一度要約を試してみる？</div>
         <button id="sprigRetryBtn" class="sprig-action-btn" data-notification-id="">
           もう一度試す
@@ -772,11 +772,20 @@
             }
           });
 
+          // スプリグダイアログを閉じる共通処理
+          function closeSprigDialog() {
+            if (overlay) overlay.classList.remove('open');
+            // 状態リセット
+            document.getElementById('sprigImg').src = '/img/sprig/sprig-sad.png';
+            document.getElementById('sprigBubble').textContent =
+              'AIがうまく動かなかったみたい…\nもう一度要約を試してみる？';
+            if (retryBtn) { retryBtn.style.display = ''; retryBtn.disabled = false; retryBtn.textContent = 'もう一度試す'; }
+            if (laterBtn) { laterBtn.textContent = '後で'; }
+          }
+
           // スプリグダイアログ: 後で
           if (laterBtn) {
-            laterBtn.addEventListener('click', function() {
-              if (overlay) overlay.classList.remove('open');
-            });
+            laterBtn.addEventListener('click', closeSprigDialog);
           }
 
           // スプリグダイアログ: もう一度試す
@@ -796,6 +805,7 @@
               .then(function(r) { return r.json(); })
               .then(function(data) {
                 if (data.success) {
+                  document.getElementById('sprigImg').src = '/img/sprig/sprig-relief.png';
                   document.getElementById('sprigBubble').textContent =
                     '要約できたよ！木の実に追加されたよ 🌿';
                   retryBtn.style.display = 'none';
@@ -829,7 +839,7 @@
           // オーバーレイ背景クリックで閉じる
           if (overlay) {
             overlay.addEventListener('click', function(e) {
-              if (e.target === overlay) overlay.classList.remove('open');
+              if (e.target === overlay) closeSprigDialog();
             });
           }
         })();
