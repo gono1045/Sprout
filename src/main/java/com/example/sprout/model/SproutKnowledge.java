@@ -58,7 +58,7 @@ public class SproutKnowledge {
   private LocalDate lastEditedExpAt;
 
   /** めぶきのみず付与済みフラグ（デイリー上限チェック用） */
-  @Column(name = "mebuki_water_given", nullable = false)
+  @Column(name = "mebuki_water_given", columnDefinition = "boolean default false not null")
   private Boolean mebukiWaterGiven = false;
 
   public Long getId() { return id; }

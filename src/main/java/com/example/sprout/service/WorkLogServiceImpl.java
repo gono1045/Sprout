@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -66,6 +67,9 @@ public class WorkLogServiceImpl implements WorkLogService {
   @Autowired
   private AiSummaryService aiSummaryService;
 
+  @Value("${ai.summary.enabled:true}")
+  private boolean aiSummaryEnabled;
+
   @Autowired
   private SproutNotificationService notificationService;
 
@@ -111,6 +115,8 @@ public class WorkLogServiceImpl implements WorkLogService {
     // メインツリーへ EXP 加算
     boolean mainTreeLeveledUp = false;
     int mainTreeLv = 1;
+    int mainTreeCurrentExp = 0;
+    int mainTreeNextLvExp = 1_000;
     if (effectiveExp > 0) {
       SproutMainTree tree = mainTreeDao.selectByUserId(userId);
       if (tree == null) {
@@ -122,6 +128,7 @@ public class WorkLogServiceImpl implements WorkLogService {
         tree.setCreatedAt(LocalDateTime.now());
         tree.setUpdatedAt(LocalDateTime.now());
         mainTreeDao.insert(tree);
+        mainTreeCurrentExp = effectiveExp;
       } else {
         int oldLv   = tree.getLv();
         int newExp  = tree.getTotalExp() + effectiveExp;
@@ -129,6 +136,18 @@ public class WorkLogServiceImpl implements WorkLogService {
         mainTreeDao.updateExp(userId, newExp, newLv);
         mainTreeLeveledUp = newLv > oldLv;
         mainTreeLv = newLv;
+        mainTreeCurrentExp = newExp;
+      }
+      SproutStage stage = SproutStage.fromExp(mainTreeCurrentExp);
+      int nextMin = stage.nextMinExp();
+      mainTreeNextLvExp = nextMin > 0 ? nextMin : mainTreeCurrentExp + 1_000;
+    } else {
+      SproutMainTree tree = mainTreeDao.selectByUserId(userId);
+      if (tree != null) {
+        mainTreeCurrentExp = tree.getTotalExp();
+        SproutStage stage = SproutStage.fromExp(mainTreeCurrentExp);
+        int nextMin = stage.nextMinExp();
+        mainTreeNextLvExp = nextMin > 0 ? nextMin : mainTreeCurrentExp + 1_000;
       }
     }
 
@@ -173,12 +192,12 @@ public class WorkLogServiceImpl implements WorkLogService {
       streakDays = streak.getCurrentStreak();
     }
 
-    // AI要約生成（memoが空でない場合のみ）
+    // AI要約生成（memoが空でない場合、かつai.summary.enabled=trueの場合のみ）
     String aiTitle        = null;
     String aiSummary      = null;
     boolean aiSummaryFailed = false;
     String memo = form.getMemo();
-    if (memo != null && !memo.isBlank()) {
+    if (aiSummaryEnabled && memo != null && !memo.isBlank()) {
       try {
         AiSummaryResult aiResult = aiSummaryService.summarize(memo);
         if (aiResult != null) {
@@ -222,6 +241,8 @@ public class WorkLogServiceImpl implements WorkLogService {
     result.setDailyCapped(dailyCapped);
     result.setMainTreeLeveledUp(mainTreeLeveledUp);
     result.setMainTreeLv(mainTreeLv);
+    result.setMainTreeCurrentExp(mainTreeCurrentExp);
+    result.setMainTreeNextLvExp(mainTreeNextLvExp);
     result.setStreakDays(streakDays);
     result.setStreakBroken(streakBroken);
     return result;

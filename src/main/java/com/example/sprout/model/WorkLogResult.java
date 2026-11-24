@@ -29,6 +29,10 @@ public class WorkLogResult {
   private boolean mainTreeLeveledUp;
   /** メインツリーの新Lv */
   private int mainTreeLv;
+  /** 更新後のメインツリー累計EXP */
+  private int mainTreeCurrentExp;
+  /** 次のLvアップに必要なEXP閾値 */
+  private int mainTreeNextLvExp;
 
   public int getExpTotal()   { return expTotal; }
   public void setExpTotal(int v) { this.expTotal = v; }
@@ -62,6 +66,12 @@ public class WorkLogResult {
 
   public int getMainTreeLv() { return mainTreeLv; }
   public void setMainTreeLv(int v) { this.mainTreeLv = v; }
+
+  public int getMainTreeCurrentExp() { return mainTreeCurrentExp; }
+  public void setMainTreeCurrentExp(int v) { this.mainTreeCurrentExp = v; }
+
+  public int getMainTreeNextLvExp() { return mainTreeNextLvExp; }
+  public void setMainTreeNextLvExp(int v) { this.mainTreeNextLvExp = v; }
 
   /** 更新後の連続記録日数 */
   private int streakDays;

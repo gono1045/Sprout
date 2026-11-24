@@ -1,5 +1,12 @@
 @import "tailwindcss";
 
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Tailwind v4: darkモードをhtmlクラスベースで制御（OSのprefers-color-schemeを無効化） */
+@variant dark (&:where(.dark, .dark *));
+
 :root {
     --paper:  #F4F1E9;
     --forest: #1B4332;
