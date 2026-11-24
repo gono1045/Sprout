@@ -10,10 +10,10 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 /**
- * アイテムマスタ（sprout_item テーブル）
+ * アイテムマスタ（sprout_shop_item テーブル）
  */
 @Entity
-@Table(name = "sprout_item")
+@Table(name = "sprout_shop_item")
 public class SproutItem {
 
   @Id

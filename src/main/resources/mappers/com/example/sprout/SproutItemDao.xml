@@ -7,7 +7,7 @@
 
   <select id="selectAll" resultType="SproutItem">
     SELECT *
-    FROM sprout_item
+    FROM sprout_shop_item
     ORDER BY id ASC
   </select>
 
