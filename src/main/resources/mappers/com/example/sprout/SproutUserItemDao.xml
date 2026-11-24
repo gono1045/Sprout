@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.example.sprout.dao.SproutUserItemDao">
+
+  <select id="selectByUserId" resultType="SproutUserItem">
+    SELECT *
+    FROM sprout_user_item
+    WHERE user_id = #{userId}
+    ORDER BY item_id ASC
+  </select>
+
+  <select id="selectByUserIdAndItemId" resultType="SproutUserItem">
+    SELECT *
+    FROM sprout_user_item
+    WHERE user_id = #{userId}
+      AND item_id = #{itemId}
+  </select>
+
+  <insert id="insert" parameterType="SproutUserItem" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO sprout_user_item (
+        user_id
+      , item_id
+      , quantity
+      , acquired_at
+    ) VALUES (
+        #{userId}
+      , #{itemId}
+      , #{quantity}
+      , #{acquiredAt}
+    )
+  </insert>
+
+  <update id="incrementQuantity">
+    UPDATE sprout_user_item
+    SET quantity = quantity + 1
+    WHERE user_id = #{userId}
+      AND item_id = #{itemId}
+  </update>
+
+</mapper>

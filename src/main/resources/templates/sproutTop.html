@@ -3,6 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <title>Sprout</title>
+    <!-- テーマフラッシュ防止: DOMReady前にlocalStorageのテーマを適用 -->
+    <script>
+      (function() {
+        var t = localStorage.getItem('sprout-theme') || 'light';
+        if (t === 'dark') { document.documentElement.classList.add('dark'); }
+        document.documentElement.setAttribute('data-theme', t);
+      })();
+    </script>
     <link href="https://fonts.googleapis.com/css2?family=Merienda&family=Merriweather:wght@400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <link rel="stylesheet" th:href="@{/css/output.css}">
@@ -115,32 +123,50 @@
       #sprigDialogOverlay {
         display: none; position: fixed; inset: 0; z-index: 100;
         background: rgba(0,0,0,0.5);
-        align-items: flex-end; justify-content: center;
+        align-items: center; justify-content: center;
       }
       #sprigDialogOverlay.open { display: flex; }
       #sprigDialog {
-        background: white; border-radius: 20px 20px 0 0;
-        padding: 24px 24px 32px; width: 100%; max-width: 440px;
+        background: transparent;
+        width: 86%; max-width: 320px;
         display: flex; flex-direction: column; align-items: center; gap: 12px;
       }
       #sprigImg {
-        width: 80px; height: 80px; border-radius: 12px; object-fit: cover;
-      }
-      #sprigName {
-        font-size: 11px; font-weight: 700; color: #5a7a65;
-        text-align: center; letter-spacing: 0.05em;
+        width: 130px; height: 130px; border-radius: 16px; object-fit: cover;
+        background: white; padding: 8px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.22);
       }
       #sprigBubble {
-        background: #f4f8f5; border-radius: 12px; padding: 12px 16px;
-        font-size: 13px; color: #2d4a38; line-height: 1.6;
-        text-align: center; white-space: pre-line; width: 100%;
+        background: white; width: 100%; position: relative;
+        border-radius: 16px; border: 2.5px solid #3eaa5a;
+        padding: 0 0 20px; overflow: hidden;
+        box-shadow: 0 4px 16px rgba(0,0,0,0.12);
       }
-      .sprig-action-btn {
-        width: 100%; padding: 11px; border-radius: 999px;
-        font-size: 14px; font-weight: 700; cursor: pointer; border: none;
+      #sprigName {
+        display: block; font-size: 13px; font-weight: 700; color: white;
+        background: #3eaa5a;
+        padding: 9px 20px; margin: 0 0 14px;
+        text-align: center; letter-spacing: 0.04em;
       }
-      #sprigRetryBtn  { background: #3eaa5a; color: white; }
-      #sprigLaterBtn  { background: #f0f0f0; color: #374151; }
+      #sprigBubbleText {
+        font-size: 15px; font-weight: 600; color: #1a2e1f; line-height: 1.7;
+        text-align: left; white-space: pre-line;
+        padding: 0 18px 36px;
+      }
+      #sprigRetryBtn {
+        position: absolute; bottom: 10px; right: 12px;
+        background: none; border: none; cursor: pointer; padding: 2px;
+        display: flex; align-items: center; justify-content: center;
+        transition: opacity 0.15s, transform 0.15s;
+      }
+      #sprigRetryBtn:hover { opacity: 0.7; transform: scale(1.12); }
+      #sprigRetryBtn:disabled { opacity: 0.3; cursor: not-allowed; transform: none; }
+      #sprigRetryBtn i, #sprigRetryBtn svg { width: 28px; height: 28px; display: block; }
+      #sprigLaterBtn {
+        margin-top: 4px; background: none; border: none; cursor: pointer;
+        font-size: 12px; color: rgba(255,255,255,0.75);
+        text-decoration: underline; padding: 4px 8px;
+      }
 
       /* 下部ボタン */
       #gardenBottomBtns {
@@ -186,6 +212,110 @@
       #gardenUserDropdown a:hover, #gardenUserDropdown button:hover {
         background: #f9fafb;
       }
+
+      /* ===== G-4 タスク進捗記録モーダル ===== */
+      .g4-modal {
+        background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+        box-shadow: 0 8px 40px rgba(20,40,25,.18), 0 2px 8px rgba(20,40,25,.10);
+        max-width: 440px; width: calc(100vw - 2rem); overflow: hidden;
+        font-family: 'Inter', system-ui, sans-serif; color: var(--ink);
+        position: relative; z-index: 1;
+      }
+      html.dark .g4-modal, [data-theme="dark"] .g4-modal {
+        box-shadow: 0 8px 40px rgba(0,0,0,.45), 0 2px 8px rgba(0,0,0,.30);
+      }
+      .g4-modal .g4m-hdr {
+        display: flex; align-items: center; padding: 0 20px; height: 56px;
+        border-bottom: 1px solid var(--line); gap: 10px;
+      }
+      .g4-modal .g4m-badge {
+        display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px;
+        border-radius: 999px; font-size: 10.5px; font-weight: 700; letter-spacing: .06em;
+        text-transform: uppercase; border: 1px solid;
+        background: #F0F5EB; color: #3E7A52; border-color: #DCEAD6;
+      }
+      html.dark .g4-modal .g4m-badge, [data-theme="dark"] .g4-modal .g4m-badge {
+        background: #1F2E22; color: #7DC09A; border-color: #2E3B30;
+      }
+      .g4-modal .g4m-title { font-size: 15px; font-weight: 700; color: var(--ink); }
+      .g4-modal .g4m-close {
+        margin-left: auto; width: 28px; height: 28px; border-radius: 8px;
+        background: transparent; border: none; display: flex; align-items: center;
+        justify-content: center; color: var(--ink-3); cursor: pointer;
+        transition: background .12s, color .12s;
+      }
+      .g4-modal .g4m-close:hover { background: var(--line); color: var(--ink); }
+      .g4-modal .g4m-body { padding: 20px 20px 8px; display: flex; flex-direction: column; gap: 14px; }
+      .g4-modal .g4m-field { display: flex; flex-direction: column; gap: 6px; }
+      .g4-modal .g4m-label {
+        font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase;
+        color: var(--ink-3); display: flex; align-items: center; gap: 5px;
+      }
+      .g4-modal .g4m-hint { font-size: 11px; font-weight: 400; color: var(--ink-3); text-transform: none; letter-spacing: 0; margin-left: auto; }
+      .g4-modal .g4m-input,
+      .g4-modal .g4m-textarea {
+        display: block; width: 100%; background: var(--paper);
+        border: 1.5px solid var(--line); border-radius: 10px;
+        font-size: 13.5px; color: var(--ink); outline: none;
+        transition: border-color .15s, box-shadow .15s;
+        font-family: 'Inter', system-ui, sans-serif; box-sizing: border-box;
+      }
+      .g4-modal .g4m-input { height: 40px; padding: 0 12px; }
+      .g4-modal .g4m-input.has-icon { padding-left: 34px; }
+      .g4-modal .g4m-textarea { padding: 10px 12px; min-height: 76px; resize: none; line-height: 1.6; }
+      .g4-modal .g4m-input::placeholder, .g4-modal .g4m-textarea::placeholder { color: var(--ink-3); }
+      .g4-modal .g4m-input:focus, .g4-modal .g4m-textarea:focus {
+        border-color: #5BA178; box-shadow: 0 0 0 3px rgba(91,161,120,.14); background: var(--card);
+      }
+      .g4-modal .g4m-select-btn {
+        width: 100%; display: flex; align-items: center; justify-content: space-between;
+        padding: 0 12px; height: 40px; background: var(--paper); border: 1.5px solid var(--line);
+        border-radius: 10px; color: var(--ink); font-size: 13.5px; cursor: pointer; outline: none;
+        transition: border-color .15s, background .15s; font-family: inherit;
+      }
+      .g4-modal .g4m-select-btn:focus,
+      .g4-modal .g4m-select-btn.open { border-color: #5BA178; background: var(--card); box-shadow: 0 0 0 3px rgba(91,161,120,.14); }
+      .g4-modal .g4m-select-list {
+        display: none; position: absolute; z-index: 20; width: 100%; top: 100%;
+        background: var(--card); border: 1.5px solid var(--line); border-top: none;
+        border-radius: 0 0 10px 10px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,.1);
+      }
+      .g4-modal .g4m-select-list li {
+        padding: 9px 12px; font-size: 13.5px; color: var(--ink); cursor: pointer; list-style: none;
+        transition: background .1s;
+      }
+      .g4-modal .g4m-select-list li:hover { background: var(--line); }
+      .g4-modal .g4m-dropdown {
+        display: none; position: absolute; z-index: 10; width: 100%; top: 100%; margin-top: 2px;
+        background: var(--card); border: 1.5px solid var(--line); border-radius: 10px;
+        overflow-y: auto; box-shadow: 0 4px 16px rgba(0,0,0,.1); max-height: 160px;
+      }
+      .g4-modal .g4m-dropdown li {
+        padding: 9px 12px; font-size: 13.5px; color: var(--ink); cursor: pointer; list-style: none;
+        transition: background .1s;
+      }
+      .g4-modal .g4m-dropdown li:hover { background: var(--line); }
+      .g4-modal .g4m-toggle-row {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 10px 12px; border: 1.5px solid var(--line); background: var(--paper);
+        border-radius: 10px; cursor: pointer; transition: background .15s;
+      }
+      .g4-modal .g4m-toggle-row:hover { background: var(--card); }
+      .g4-modal .g4m-toggle-label { font-size: 13.5px; font-weight: 500; color: var(--ink); }
+      .g4-modal .g4m-ftr {
+        padding: 14px 20px; border-top: 1px solid var(--line);
+        display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 6px;
+      }
+      .g4-modal .g4m-btn {
+        display: inline-flex; align-items: center; gap: 6px; padding: 0 16px; height: 38px;
+        border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer;
+        border: none; letter-spacing: .02em; transition: opacity .15s, box-shadow .15s;
+        font-family: inherit;
+      }
+      .g4-modal .g4m-btn-cancel { background: var(--paper); border: 1.5px solid var(--line); color: var(--ink-3); }
+      .g4-modal .g4m-btn-cancel:hover { background: var(--line); }
+      .g4-modal .g4m-btn-submit { background: linear-gradient(135deg,#1B4332,#3E7A52); color:#fff; box-shadow: 0 2px 10px rgba(27,67,50,.25); }
+      .g4-modal .g4m-btn-submit:hover { opacity:.9; box-shadow: 0 4px 16px rgba(27,67,50,.32); }
     </style>
   </head>
 
@@ -253,16 +383,19 @@
       <i data-lucide="sprout" style="width:17px;height:17px;color:#2d4a38;flex-shrink:0;"></i>
       <span style="font-size:14px; font-weight:700; color:#2d4a38;">Lv.<span th:text="${mainTreeLv}">1</span></span>
       <div style="width:150px; height:10px; background:rgba(45,74,56,0.12); border-radius:5px; overflow:hidden;">
-        <div style="height:100%; background:#4CAF50; border-radius:5px; transition:width 0.7s;"
-             th:style="'width:' + ${mainTreeExpPct} + '%'"></div>
+        <div id="gardenHudExpFill"
+             th:style="'height:100%; background:#4CAF50; border-radius:5px; transition:width 0.7s; width:' + ${mainTreeExpPct} + '%'"></div>
       </div>
       <span style="font-size:11px; color:#5a7a65;">
-        <span th:text="${mainTreeExp}">0</span> / <span th:text="${mainTreeNextLvExp}">1000</span> EXP
+        <span id="gardenHudExpCur" th:text="${mainTreeExp}">0</span> / <span id="gardenHudExpNext" th:text="${mainTreeNextLvExp}">1000</span> EXP
       </span>
       <div style="width:1px; height:20px; background:rgba(45,74,56,0.2);"></div>
       <i data-lucide="flame" style="width:16px;height:16px;color:#f97316;flex-shrink:0;"></i>
       <span style="font-size:14px; font-weight:700; color:#f97316;" th:text="${currentStreak}">0</span>
       <span style="font-size:12px; color:#f97316;">日継続中！</span>
+      <div style="width:1px; height:20px; background:rgba(45,74,56,0.2);"></div>
+      <i data-lucide="droplets" style="width:15px;height:15px;color:#0369a1;flex-shrink:0;"></i>
+      <span id="gardenHudMebuki" style="font-size:14px; font-weight:700; color:#0369a1;" th:text="${mebukiWater}">0</span>
     </div>
 
     <!-- ================================================================
@@ -333,13 +466,16 @@
     <div id="sprigDialogOverlay">
       <div id="sprigDialog">
         <img id="sprigImg" src="/img/sprig/sprig-sad.png"
-             onerror="this.style.display='none'" alt="Sprigu">
-        <div id="sprigName">Sprigu</div>
-        <div id="sprigBubble">AIがうまく動かなかったみたい…<br>もう一度要約を試してみる？</div>
-        <button id="sprigRetryBtn" class="sprig-action-btn" data-notification-id="">
-          もう一度試す
-        </button>
-        <button id="sprigLaterBtn" class="sprig-action-btn">後で</button>
+             onerror="this.style.display='none'" alt="スプリグ">
+        <div id="sprigBubble">
+          <div id="sprigName">スプリグ</div>
+          <div id="sprigBubbleText">AIがうまく動かなかったみたい…
+もう一度要約を試してみる？</div>
+          <button id="sprigRetryBtn" data-notification-id="" title="もう一度試す">
+            <i data-lucide="sprout" style="width:28px;height:28px;color:#3eaa5a;display:block;stroke-width:2;"></i>
+          </button>
+        </div>
+        <button id="sprigLaterBtn">後で</button>
       </div>
     </div>
 
@@ -428,6 +564,19 @@
         </div>
       </div>
 
+      <!-- ショップボタン -->
+      <div style="position:relative;">
+        <a th:href="@{/items}" id="gardenShopBtn" class="garden-btn garden-btn-blue"
+           style="text-decoration:none; display:inline-flex; align-items:center; gap:5px;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+            <line x1="3" y1="6" x2="21" y2="6"/>
+            <path d="M16 10a4 4 0 0 1-8 0"/>
+          </svg>
+          ショップ
+        </a>
+      </div>
+
     </div>
 
     <!-- ================================================================
@@ -484,40 +633,101 @@
          ================================================================ -->
     <div id="sproutTop_g4TaskModal" class="fixed inset-0 z-50 flex items-center justify-center hidden">
       <div class="absolute inset-0 bg-black/40" id="sproutTop_g4TaskBdrop"></div>
-      <div class="relative rounded-2xl shadow-2xl p-6 w-96 mx-4" style="background: var(--paper);">
-        <button id="sproutTop_g4TaskClose"
-                class="absolute top-3 right-4 text-xl text-gray-400 hover:text-gray-600 leading-none"
-                type="button">✕</button>
-        <p class="font-bold text-base mb-4" style="color: var(--text-primary);">タスク進捗を記録</p>
-        <label class="block text-xs font-semibold text-gray-500 mb-1">タスク</label>
-        <select id="sproutTop_g4TaskSelect"
-                class="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600
-                       bg-white dark:bg-gray-700 text-sm text-gray-700 dark:text-gray-200 mb-4
-                       focus:outline-none focus:ring-2 focus:ring-green-400">
-          <option value="">タスクを選択...</option>
-        </select>
-        <label class="block text-xs font-semibold text-gray-500 mb-1">作業時間</label>
-        <div class="flex items-center gap-2 mb-4">
-          <input id="sproutTop_g4HourInput" type="number" min="0" max="23" placeholder="0"
-                 class="w-20 px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600
-                        bg-white dark:bg-gray-700 text-sm text-center text-gray-700 dark:text-gray-200
-                        focus:outline-none focus:ring-2 focus:ring-green-400" />
-          <span class="text-sm text-gray-500">時間</span>
-          <input id="sproutTop_g4MinInput" type="number" min="0" max="59" placeholder="0"
-                 class="w-20 px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600
-                        bg-white dark:bg-gray-700 text-sm text-center text-gray-700 dark:text-gray-200
-                        focus:outline-none focus:ring-2 focus:ring-green-400" />
-          <span class="text-sm text-gray-500">分</span>
+      <div class="g4-modal">
+
+        <!-- ヘッダー -->
+        <div class="g4m-hdr">
+          <div class="g4m-badge">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+            </svg>
+            RECORD
+          </div>
+          <span class="g4m-title">進捗を記録</span>
+          <button id="sproutTop_g4TaskClose" type="button" class="g4m-close" aria-label="閉じる">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
         </div>
-        <label class="flex items-center gap-2 mb-5 cursor-pointer">
-          <input id="sproutTop_g4CompletedCheck" type="checkbox" class="w-4 h-4 rounded accent-green-600 cursor-pointer" />
-          <span class="text-sm text-gray-600 dark:text-gray-300">タスクを完了にする</span>
-        </label>
-        <button id="sproutTop_g4TaskSaveBtn" type="button"
-                class="w-full py-2.5 rounded-xl text-sm font-semibold text-white
-                       bg-green-600 hover:bg-green-500 active:scale-95 transition">
-          記録する
-        </button>
+
+        <!-- ボディ -->
+        <div class="g4m-body">
+
+          <!-- タスク選択 -->
+          <div class="g4m-field">
+            <label class="g4m-label">タスク</label>
+            <div id="sproutTop_g4TagFilterRow" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+            <div style="position:relative;">
+              <span style="position:absolute;left:11px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--ink-3);">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+              </span>
+              <input id="sproutTop_g4TaskSearch" type="text" autocomplete="off"
+                     placeholder="タスク名で検索..."
+                     class="g4m-input has-icon" style="padding-right:56px;" />
+              <button id="sproutTop_g4TaskClearBtn" type="button"
+                      style="position:absolute;right:8px;top:50%;transform:translateY(-50%);
+                             display:none;padding:2px 8px;background:var(--card);
+                             border:1px solid var(--line);border-radius:6px;cursor:pointer;
+                             font-size:11px;color:var(--ink-3);line-height:1.4;white-space:nowrap;">
+                クリア
+              </button>
+              <ul id="sproutTop_g4TaskDropdown" class="g4m-dropdown"></ul>
+              <input type="hidden" id="sproutTop_g4TaskHidden" />
+            </div>
+          </div>
+
+          <!-- 作業時間 -->
+          <div class="g4m-field">
+            <label class="g4m-label">作業時間 <span class="g4m-hint">任意</span></label>
+            <div style="position:relative;" id="sproutTop_g4DurationWrap">
+              <button type="button" id="sproutTop_g4DurationBtn" class="g4m-select-btn">
+                <span id="sproutTop_g4DurationLabel" style="color:var(--ink-3);">近いものを選んでください</span>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--ink-3);flex-shrink:0;">
+                  <polyline points="6 9 12 15 18 9"/>
+                </svg>
+              </button>
+              <ul id="sproutTop_g4DurationDropdown" class="g4m-select-list"></ul>
+              <input type="hidden" id="sproutTop_g4DurationSelect" />
+            </div>
+          </div>
+
+          <!-- タスク完了トグル -->
+          <div id="sproutTop_g4CompletedRow" class="g4m-toggle-row">
+            <span class="g4m-toggle-label">タスクを完了にする</span>
+            <div style="position:relative;width:40px;height:22px;flex-shrink:0;">
+              <input id="sproutTop_g4CompletedCheck" type="checkbox"
+                     style="position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;" />
+              <div id="sproutTop_g4ToggleTrack"
+                   style="position:absolute;inset:0;border-radius:9999px;background:var(--line);transition:background .2s;"></div>
+              <div id="sproutTop_g4ToggleThumb"
+                   style="position:absolute;top:2px;left:2px;width:18px;height:18px;
+                          border-radius:9999px;background:white;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .2s;"></div>
+            </div>
+          </div>
+
+          <!-- メモ -->
+          <div class="g4m-field">
+            <label class="g4m-label">メモ <span class="g4m-hint">任意・200字</span></label>
+            <textarea id="sproutTop_g4TaskMemo" class="g4m-textarea"
+                      placeholder="作業内容のメモ..." maxlength="200" rows="3"></textarea>
+          </div>
+
+        </div><!-- /.g4m-body -->
+
+        <!-- フッター -->
+        <div class="g4m-ftr">
+          <button id="sproutTop_g4TaskCancelBtn" type="button" class="g4m-btn g4m-btn-cancel">キャンセル</button>
+          <button id="sproutTop_g4TaskSaveBtn" type="button" class="g4m-btn g4m-btn-submit">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+            記録する
+          </button>
+        </div>
+
       </div>
     </div>
 
@@ -553,24 +763,68 @@
          ================================================================ -->
     <div id="sproutTop_g4ExpModal" class="fixed inset-0 z-50 flex items-center justify-center hidden">
       <div class="absolute inset-0 bg-black/40"></div>
-      <div class="relative rounded-2xl shadow-2xl p-6 w-80 mx-4 text-center" style="background: var(--paper);">
-        <div class="text-4xl mb-2">🌱</div>
-        <p class="font-bold text-base mb-1" style="color: var(--text-primary);">木の実を獲得！</p>
-        <p class="text-2xl font-bold text-green-600 mb-4" id="sproutTop_g4ExpGainedText">+10 EXP</p>
-        <div class="mb-5">
-          <div class="flex justify-between text-xs text-gray-500 mb-1">
-            <span id="sproutTop_g4ExpBarLabel">メインツリー Lv.1</span>
+      <div class="relative rounded-2xl shadow-2xl mx-4 text-center"
+           style="background:var(--card);border:1px solid var(--line);position:relative;z-index:1;
+                  width:min(22rem,calc(100vw - 2rem));padding:1.75rem 1.5rem 1.5rem;">
+        <!-- アイコン -->
+        <div style="display:flex;align-items:center;justify-content:center;
+                    width:52px;height:52px;border-radius:50%;background:var(--line);margin:0 auto 12px;">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--moss)"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+          </svg>
+        </div>
+        <p style="font-size:18px;font-weight:700;color:var(--ink);margin-bottom:4px;">EXP獲得！</p>
+        <p style="font-size:28px;font-weight:800;color:var(--moss);margin-bottom:16px;"
+           id="sproutTop_g4ExpGainedText">+10 EXP</p>
+        <!-- EXPバー -->
+        <div style="margin-bottom:16px;">
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--ink-3);margin-bottom:6px;">
+            <span id="sproutTop_g4ExpBarLabel">メインツリー</span>
             <span id="sproutTop_g4ExpBarValues">0 / 1000 EXP</span>
           </div>
-          <div class="rounded-full overflow-hidden" style="height:8px; background: rgba(0,0,0,0.1);">
-            <div id="sproutTop_g4ExpBarFill" class="h-full bg-green-400 rounded-full transition-all duration-700" style="width: 0%;"></div>
+          <div style="border-radius:9999px;overflow:hidden;height:8px;background:var(--line);">
+            <div id="sproutTop_g4ExpBarFill"
+                 style="height:100%;background:var(--moss);border-radius:9999px;
+                        width:0%;transition:width .8s cubic-bezier(.4,0,.2,1);"></div>
           </div>
         </div>
-        <button id="sproutTop_g4ExpOkBtn" type="button"
-                class="w-full py-2.5 rounded-xl text-sm font-semibold text-white
-                       bg-green-600 hover:bg-green-500 active:scale-95 transition">
-          OK
-        </button>
+        <!-- 知識の実保存ブロック（メモがある場合のみ表示） -->
+        <div id="sproutTop_g4KnowledgeBlock" style="display:none;text-align:left;margin-bottom:16px;">
+          <p style="font-size:11px;font-weight:600;color:var(--ink-3);margin-bottom:8px;">
+            知識の実として保存する
+          </p>
+          <input id="sproutTop_g4KnowledgeTitle" type="text" maxlength="30" placeholder="タイトル（20文字以内）"
+                 style="width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;
+                        padding:7px 10px;font-size:13px;color:var(--ink);background:var(--card);
+                        margin-bottom:8px;outline:none;" />
+          <textarea id="sproutTop_g4KnowledgeSummary" maxlength="100" placeholder="要約（50文字以内）" rows="2"
+                    style="width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;
+                           padding:7px 10px;font-size:13px;color:var(--ink);background:var(--card);
+                           resize:none;outline:none;line-height:1.6;"></textarea>
+        </div>
+        <!-- ボタン -->
+        <div id="sproutTop_g4ExpBtns" style="display:flex;justify-content:center;">
+          <button id="sproutTop_g4ExpOkBtn" type="button"
+                  style="padding:0.625rem 2.5rem;border-radius:0.75rem;font-size:0.875rem;
+                         font-weight:600;color:white;background:var(--moss);border:none;
+                         cursor:pointer;transition:opacity .15s,transform .1s;">
+            OK
+          </button>
+        </div>
+        <div id="sproutTop_g4ExpSaveBtns" style="display:none;flex-direction:column;align-items:center;gap:8px;">
+          <button id="sproutTop_g4KnowledgeSaveBtn" type="button"
+                  style="padding:0.625rem 2.5rem;border-radius:0.75rem;font-size:0.875rem;
+                         font-weight:600;color:white;background:var(--moss);border:none;
+                         cursor:pointer;transition:opacity .15s,transform .1s;">
+            知識の実を保存する
+          </button>
+          <button id="sproutTop_g4KnowledgeSkipBtn" type="button"
+                  style="background:none;border:none;font-size:12px;color:var(--ink-3);
+                         cursor:pointer;text-decoration:underline;padding:2px 8px;">
+            スキップ
+          </button>
+        </div>
       </div>
     </div>
 
@@ -646,15 +900,20 @@
       var _bgTs = Date.now();
       function applyBg(day) {
         _isDay = day;
-        var src = (day ? '/img/garden_bg_night.webp' : '/img/garden_bg_day.webp') + '?v=' + _bgTs;
+        var src = (day ? '/img/garden_bg_day.webp' : '/img/garden_bg_night.webp') + '?v=' + _bgTs;
         document.getElementById('gardenBg').style.backgroundImage = "url('" + src + "')";
         var icon = document.getElementById('gardenThemeIcon');
-        if (icon) { icon.setAttribute('data-lucide', day ? 'sun' : 'moon'); if (window.lucide) lucide.createIcons(); }
+        if (icon) { icon.setAttribute('data-lucide', day ? 'moon' : 'sun'); if (window.lucide) lucide.createIcons(); }
       }
-      // 初期値: 時刻ベース自動
+      // 初期値: localStorageの設定を優先、なければ時刻ベース自動
       (function() {
-        var h = new Date().getHours();
-        applyBg(h >= 6 && h < 18);
+        var saved = localStorage.getItem('sprout-garden-day');
+        if (saved !== null) {
+          applyBg(saved === '1');
+        } else {
+          var h = new Date().getHours();
+          applyBg(h >= 6 && h < 18);
+        }
       })();
 
       document.addEventListener('DOMContentLoaded', function() {
@@ -663,7 +922,9 @@
 
         // 昼夜切り替えボタン
         document.getElementById('gardenThemeToggle').addEventListener('click', function() {
-          applyBg(!_isDay);
+          var newDay = !_isDay;
+          applyBg(newDay);
+          localStorage.setItem('sprout-garden-day', newDay ? '1' : '0');
         });
 
         // 下部ボタン ドロップダウン共通制御
@@ -692,13 +953,6 @@
           });
           document.addEventListener('click', closeAll);
         })();
-
-        // 記録ドロップダウン内: タスク進捗 → G-4フロー
-        document.getElementById('gardenRecordBtn').addEventListener('click', function(e) {
-          e.stopPropagation();
-          var btn = document.getElementById('sproutTop_g4RecordBtn');
-          if (btn) btn.click();
-        });
 
 
         // タスクパネル（sproutTableBody の内容をミラー）
@@ -777,9 +1031,9 @@
             if (overlay) overlay.classList.remove('open');
             // 状態リセット
             document.getElementById('sprigImg').src = '/img/sprig/sprig-sad.png';
-            document.getElementById('sprigBubble').textContent =
+            document.getElementById('sprigBubbleText').textContent =
               'AIがうまく動かなかったみたい…\nもう一度要約を試してみる？';
-            if (retryBtn) { retryBtn.style.display = ''; retryBtn.disabled = false; retryBtn.textContent = 'もう一度試す'; }
+            if (retryBtn) { retryBtn.style.display = ''; retryBtn.disabled = false; }
             if (laterBtn) { laterBtn.textContent = '後で'; }
           }
 
@@ -795,7 +1049,6 @@
               if (!notifId) return;
 
               retryBtn.disabled = true;
-              retryBtn.textContent = '実行中…';
 
               fetch('/knowledge/retry-ai', {
                 method: 'POST',
@@ -806,8 +1059,8 @@
               .then(function(data) {
                 if (data.success) {
                   document.getElementById('sprigImg').src = '/img/sprig/sprig-relief.png';
-                  document.getElementById('sprigBubble').textContent =
-                    '要約できたよ！木の実に追加されたよ 🌿';
+                  document.getElementById('sprigBubbleText').textContent =
+                    '要約できたよ！木の実に追加されたよ';
                   retryBtn.style.display = 'none';
                   laterBtn.textContent = '閉じる';
                   // バッジ更新
@@ -821,17 +1074,15 @@
                   var item = drawer.querySelector('[data-notification-id="' + notifId + '"]');
                   if (item) item.remove();
                 } else {
-                  document.getElementById('sprigBubble').textContent =
+                  document.getElementById('sprigBubbleText').textContent =
                     (data.message || 'もう少し待ってからもう一度試してみてね…');
                   retryBtn.disabled = false;
-                  retryBtn.textContent = 'もう一度試す';
                 }
               })
               .catch(function() {
-                document.getElementById('sprigBubble').textContent =
+                document.getElementById('sprigBubbleText').textContent =
                   'ネットワークエラーが発生しました。後でもう一度試してね。';
                 retryBtn.disabled = false;
-                retryBtn.textContent = 'もう一度試す';
               });
             });
           }

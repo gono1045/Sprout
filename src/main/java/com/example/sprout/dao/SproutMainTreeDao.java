@@ -21,4 +21,7 @@ public interface SproutMainTreeDao {
 
   /** めぶきのみず残高を加算する。 */
   void incrementMebukiWater(@Param("userId") Long userId, @Param("amount") int amount);
+
+  /** めぶきのみず残高を減算する。残高不足の場合は呼び出し側で事前確認すること。 */
+  void decrementMebukiWater(@Param("userId") Long userId, @Param("amount") int amount);
 }

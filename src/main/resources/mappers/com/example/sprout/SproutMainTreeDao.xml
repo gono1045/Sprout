@@ -46,4 +46,13 @@
     WHERE user_id = #{userId}
   </update>
 
+
+  <update id="decrementMebukiWater">
+    UPDATE sprout_main_tree
+    SET
+        mebuki_water = mebuki_water - #{amount}
+      , updated_at   = NOW()
+    WHERE user_id = #{userId}
+  </update>
+
 </mapper>

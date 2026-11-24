@@ -14,9 +14,11 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 
+import com.example.sprout.dao.SproutMainTreeDao;
 import com.example.sprout.form.SproutItemListForm;
 import com.example.sprout.model.GardenSlotViewModel;
 import com.example.sprout.model.SproutItemListDetail;
+import com.example.sprout.model.SproutMainTree;
 import com.example.sprout.model.SproutNotification;
 import com.example.sprout.security.AccessControlService;
 import com.example.sprout.security.SproutUserDetails;
@@ -34,6 +36,9 @@ public class SproutItemListController {
 
   @Autowired
   private AccessControlService accessControlService;
+
+  @Autowired
+  private SproutMainTreeDao mainTreeDao;
 
   /**
    * Top画面 初期表示
@@ -67,6 +72,9 @@ public class SproutItemListController {
     model.addAttribute("gardenSlots",         buildEmptyGardenSlots());
     model.addAttribute("dailyEarned",         0);
     model.addAttribute("dailyCapped",         false);
+
+    SproutMainTree mainTree = mainTreeDao.selectByUserId(userId);
+    model.addAttribute("mebukiWater", mainTree != null ? mainTree.getMebukiWater() : 0);
 
     return "sproutTop";
   }
