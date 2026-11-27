@@ -14,7 +14,8 @@
       provider_user_id,
       is_active,
       created_at,
-      updated_at
+      updated_at,
+      tutorial_completed
     FROM sprout_user
     WHERE
       login_id = #{loginId}
@@ -31,7 +32,8 @@
       provider_user_id,
       is_active,
       created_at,
-      updated_at
+      updated_at,
+      tutorial_completed
     FROM sprout_user
     WHERE
       email = #{email}
@@ -48,7 +50,8 @@
       provider_user_id,
       is_active,
       created_at,
-      updated_at
+      updated_at,
+      tutorial_completed
     FROM sprout_user
     WHERE user_id = #{userId}
   </select>
@@ -80,6 +83,12 @@
   <update id="deactivate">
     UPDATE sprout_user
     SET is_active = false, updated_at = NOW()
+    WHERE user_id = #{userId}
+  </update>
+
+  <update id="updateTutorialCompleted">
+    UPDATE sprout_user
+    SET tutorial_completed = true, updated_at = NOW()
     WHERE user_id = #{userId}
   </update>
 

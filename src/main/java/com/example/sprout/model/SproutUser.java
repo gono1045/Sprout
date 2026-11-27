@@ -34,6 +34,9 @@ public class SproutUser {
   /** 更新日時 **/
   private LocalDateTime updatedAt;
 
+  /** チュートリアル完了フラグ **/
+  private boolean tutorialCompleted;
+
   /**
    * ユーザーIDを取得する
    * @return userId
@@ -176,6 +179,14 @@ public class SproutUser {
    */
   public void setUpdatedAt(LocalDateTime updatedAt) {
     this.updatedAt = updatedAt;
+  }
+
+  public boolean isTutorialCompleted() {
+    return tutorialCompleted;
+  }
+
+  public void setTutorialCompleted(boolean tutorialCompleted) {
+    this.tutorialCompleted = tutorialCompleted;
   }
 
 }

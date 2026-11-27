@@ -74,4 +74,10 @@ public interface SproutUserDao {
    * @param userId ユーザーID
    */
   void deactivate(@Param("userId") Long userId);
+
+  /**
+   * チュートリアル完了フラグ更新
+   * @param userId ユーザーID
+   */
+  void updateTutorialCompleted(@Param("userId") Long userId);
 }

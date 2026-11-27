@@ -171,15 +171,17 @@
       /* 下部ボタン */
       #gardenBottomBtns {
         position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
-        z-index: 20; display: flex; gap: 56px;
+        z-index: 20; display: flex; gap: clamp(16px, 4vw, 56px);
+        flex-wrap: nowrap;
       }
       .garden-btn {
         display: flex; align-items: center; gap: 7px;
-        padding: 10px 28px; border-radius: 999px;
+        padding: 10px clamp(14px, 2.5vw, 28px); border-radius: 999px;
         font-size: 14px; font-weight: 700;
         border: none; cursor: pointer;
         box-shadow: 0 3px 12px rgba(0,0,0,0.2);
         text-decoration: none;
+        white-space: nowrap; flex-shrink: 0;
         transition: transform 0.15s, box-shadow 0.15s;
       }
       .garden-btn:active { transform: scale(0.96); }
@@ -189,17 +191,29 @@
 
       /* 共通ドロップダウン（全3ボタン共通） */
       .garden-dropdown {
-        display: none; position: absolute; bottom: 52px; left: 50%;
+        display: none; position: absolute; bottom: 130px; left: 50%;
         transform: translateX(-50%);
         min-width: 160px; background: white; border-radius: 10px;
         box-shadow: 0 -4px 20px rgba(0,0,0,0.15);
-        border: 1px solid rgba(220,220,220,0.5); overflow: hidden; z-index: 100;
+        border: 1px solid rgba(220,220,220,0.5); border-bottom-color: transparent; overflow: visible; z-index: 100;
       }
+      /* 吹き出し三角形（回転正方形でドロップダウンと完全一体化） */
+      .garden-dropdown::before {
+        content: ''; position: absolute; bottom: -7px; left: 50%;
+        transform: translateX(-50%) rotate(45deg);
+        width: 12px; height: 12px;
+        background: white;
+        border-right: 1px solid rgba(220,220,220,0.8);
+        border-bottom: 1px solid rgba(220,220,220,0.8);
+      }
+      .garden-dropdown::after { display: none; }
       .garden-dropdown-item {
         display: flex; align-items: center; gap: 8px;
         padding: 9px 15px; font-size: 13px; color: #374151;
         text-decoration: none; white-space: nowrap;
       }
+      .garden-dropdown-item:first-child { border-radius: 10px 10px 0 0; }
+      .garden-dropdown-item:last-child  { border-radius: 0 0 10px 10px; }
       .garden-dropdown-item:hover { background: #f9fafb; }
 
       /* ユーザードロップダウン */
@@ -935,6 +949,8 @@
             { btnId: 'gardenSettingsBtn',   dropId: 'gardenSettingsDropdown' },
           ];
           function closeAll() {
+            var overlay = document.getElementById('tutorialOverlay');
+            if (overlay && overlay.style.display !== 'none') return;
             dropMap.forEach(function(d) {
               var el = document.getElementById(d.dropId);
               if (el) el.style.display = 'none';
@@ -1167,6 +1183,59 @@
 
       });
     </script>
+
+    <!-- チュートリアルオーバーレイ -->
+    <div id="tutorialOverlay"
+         th:style="${tutorialCompleted} ? 'display:none' : 'position:fixed;inset:0;z-index:9000;pointer-events:auto;'">
+      <!-- スプリグダイアログ（下部中央固定） -->
+      <div id="tutorialDialog"
+           style="position:fixed;bottom:290px;left:50%;transform:translateX(-50%);
+                  width:90%;max-width:340px;display:flex;flex-direction:column;
+                  align-items:center;gap:10px;pointer-events:auto;z-index:9100;">
+        <img id="tutorialSprigImg" src="/img/sprig/sprig-normal.png"
+             onerror="this.style.display='none'" alt="スプリグ"
+             style="width:130px;height:130px;border-radius:16px;object-fit:cover;object-position:center;
+                    background:white;padding:8px;box-shadow:0 4px 20px rgba(0,0,0,0.25);
+                    flex-shrink:0;align-self:center;overflow:hidden;">
+        <div style="background:white;width:100%;border-radius:16px;
+                    border:2.5px solid #3eaa5a;overflow:hidden;
+                    box-shadow:0 4px 16px rgba(0,0,0,0.15);">
+          <div style="font-size:12px;font-weight:700;color:white;background:#3eaa5a;
+                      padding:8px 20px;display:flex;align-items:center;justify-content:space-between;">
+            <span>スプリグ</span>
+            <span id="tutorialCounter" style="font-weight:400;font-size:10px;opacity:0.85;"></span>
+          </div>
+          <div id="tutorialTitle"
+               style="font-size:14px;font-weight:700;color:#1a2e1f;padding:10px 16px 4px;"></div>
+          <div id="tutorialDesc"
+               style="font-size:13px;color:#444;line-height:1.65;padding:0 16px 14px;min-height:48px;"></div>
+          <div style="display:flex;align-items:center;justify-content:space-between;
+                      padding:0 16px 14px;gap:6px;">
+            <button id="tutorialPrev" type="button"
+                    style="display:flex;align-items:center;gap:3px;
+                           padding:7px 10px;border:1px solid #ccc;border-radius:8px;
+                           background:#fff;cursor:pointer;font-size:12px;color:#555;
+                           white-space:nowrap;flex-shrink:0;">
+              <i data-lucide="chevron-left" style="width:14px;height:14px;"></i>戻る
+            </button>
+            <button id="tutorialSkip" type="button"
+                    style="border:none;background:none;cursor:pointer;
+                           font-size:11px;color:#999;text-decoration:underline;padding:4px;
+                           white-space:nowrap;">
+              スキップ
+            </button>
+            <button id="tutorialNext" type="button"
+                    style="display:flex;align-items:center;gap:3px;
+                           padding:7px 12px;border:none;border-radius:8px;
+                           background:#2d6a4f;color:#fff;cursor:pointer;
+                           font-size:13px;font-weight:600;white-space:nowrap;flex-shrink:0;">
+              次へ<i data-lucide="chevron-right" style="width:14px;height:14px;"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script th:src="@{/js/tutorial.js(v=2)}" defer></script>
 
   </body>
 </html>

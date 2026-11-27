@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 
 import com.example.sprout.dao.SproutMainTreeDao;
+import com.example.sprout.dao.SproutUserDao;
 import com.example.sprout.form.SproutItemListForm;
 import com.example.sprout.model.GardenSlotViewModel;
 import com.example.sprout.model.SproutItemListDetail;
@@ -40,13 +41,17 @@ public class SproutItemListController {
   @Autowired
   private SproutMainTreeDao mainTreeDao;
 
+  @Autowired
+  private SproutUserDao userDao;
+
   /**
    * Top画面 初期表示
    * @return Top画面
    */
   @GetMapping("/")
   public String initTop(@ModelAttribute SproutItemListForm form, Model model,
-      @AuthenticationPrincipal SproutUserDetails sproutUserDetails) {
+      @AuthenticationPrincipal SproutUserDetails sproutUserDetails,
+      @RequestParam(value = "tutorial", required = false) String tutorialParam) {
 
     // タスク一覧取得
     model.addAttribute("items", sproutItemListService.init());
@@ -75,6 +80,10 @@ public class SproutItemListController {
 
     SproutMainTree mainTree = mainTreeDao.selectByUserId(userId);
     model.addAttribute("mebukiWater", mainTree != null ? mainTree.getMebukiWater() : 0);
+
+    boolean tutorialCompleted = "1".equals(tutorialParam) ? false
+        : userDao.findByUserId(userId).map(u -> u.isTutorialCompleted()).orElse(false);
+    model.addAttribute("tutorialCompleted", tutorialCompleted);
 
     return "sproutTop";
   }
