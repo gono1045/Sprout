@@ -33,4 +33,10 @@
     WHERE user_id = #{userId}
   </update>
 
+  <update id="updateShieldExpires">
+    UPDATE sprout_streak
+    SET shield_expires_date = #{shieldExpiresDate}
+    WHERE user_id = #{userId}
+  </update>
+
 </mapper>

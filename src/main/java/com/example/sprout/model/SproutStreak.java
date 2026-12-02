@@ -41,6 +41,10 @@ public class SproutStreak {
   @Column(name = "last_recorded_date")
   private LocalDate lastRecordedDate;
 
+  /** あまごいてるてる有効期限（null=未使用） */
+  @Column(name = "shield_expires_date")
+  private LocalDate shieldExpiresDate;
+
   public Long getId() { return id; }
   public void setId(Long id) { this.id = id; }
 
@@ -55,4 +59,7 @@ public class SproutStreak {
 
   public LocalDate getLastRecordedDate() { return lastRecordedDate; }
   public void setLastRecordedDate(LocalDate lastRecordedDate) { this.lastRecordedDate = lastRecordedDate; }
+
+  public LocalDate getShieldExpiresDate() { return shieldExpiresDate; }
+  public void setShieldExpiresDate(LocalDate shieldExpiresDate) { this.shieldExpiresDate = shieldExpiresDate; }
 }

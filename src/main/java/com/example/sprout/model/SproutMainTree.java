@@ -40,6 +40,10 @@ public class SproutMainTree {
   @Column(name = "mebuki_water", nullable = false)
   private int mebukiWater = 0;
 
+  /** とくせいひりょう残り回数（0=未使用） */
+  @Column(name = "exp_boost_remaining", nullable = false)
+  private int expBoostRemaining = 0;
+
   /** 作成日時 */
   @Column(name = "created_at", nullable = false)
   private LocalDateTime createdAt;
@@ -62,6 +66,9 @@ public class SproutMainTree {
 
   public int getMebukiWater() { return mebukiWater; }
   public void setMebukiWater(int mebukiWater) { this.mebukiWater = mebukiWater; }
+
+  public int getExpBoostRemaining() { return expBoostRemaining; }
+  public void setExpBoostRemaining(int expBoostRemaining) { this.expBoostRemaining = expBoostRemaining; }
 
   public LocalDateTime getCreatedAt() { return createdAt; }
   public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }

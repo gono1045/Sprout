@@ -33,6 +33,10 @@ public class SproutItem {
   @Column(name = "cost_mebuki", nullable = false)
   private int costMebuki;
 
+  /** 効果量（EXP型: 150=×1.5倍, STREAK型: 1=1回吸収, MEBUKI型: 付与量） */
+  @Column(name = "effect_value", nullable = false)
+  private int effectValue = 0;
+
   @Column(name = "created_at", nullable = false)
   private LocalDateTime createdAt;
 
@@ -50,6 +54,9 @@ public class SproutItem {
 
   public int getCostMebuki() { return costMebuki; }
   public void setCostMebuki(int costMebuki) { this.costMebuki = costMebuki; }
+
+  public int getEffectValue() { return effectValue; }
+  public void setEffectValue(int effectValue) { this.effectValue = effectValue; }
 
   public LocalDateTime getCreatedAt() { return createdAt; }
   public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }

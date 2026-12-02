@@ -85,7 +85,7 @@ var TUTORIAL_STEPS = [
   },
   {
     title: 'めぶきのみず',
-    desc: '記録するたびにめぶきのみずが溜まります。\nショップのアイテム購入に使いましょう。\nチュートリアル完了で +3 プレゼントします。',
+    desc: '記録するたびにめぶきのみずが溜まります。\nショップのアイテム購入に使いましょう。\nチュートリアル完了で +300 プレゼントします。',
     sprig: 'surprised',
     highlight: '#gardenHud',
     onEnter: function () {
@@ -95,7 +95,7 @@ var TUTORIAL_STEPS = [
   },
   {
     title: 'チュートリアル完了！',
-    desc: 'お疲れさまでした。\nここからは自分のペースで記録を積み上げていきましょう。\nめぶきのみずを 3つ 受け取ってください。',
+    desc: 'お疲れさまでした。\nここからは自分のペースで記録を積み上げていきましょう。\nめぶきのみずを 300 受け取ってください。',
     sprig: 'happy',
     highlight: null,
     onEnter: function () {
@@ -157,7 +157,7 @@ function tutAnimateMebuki() {
   if (!mebukiEl) return;
   var rect = mebukiEl.getBoundingClientRect();
   var badge = document.createElement('div');
-  badge.textContent = '+3';
+  badge.textContent = '+300';
   badge.style.cssText = [
     'position:fixed',
     'left:' + (rect.left + rect.width / 2) + 'px',

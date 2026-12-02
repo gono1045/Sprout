@@ -17,4 +17,6 @@ public interface SproutUserItemDao {
   void insert(SproutUserItem userItem);
 
   void incrementQuantity(@Param("userId") Long userId, @Param("itemId") Long itemId);
+
+  void decrementQuantity(@Param("userId") Long userId, @Param("itemId") Long itemId);
 }

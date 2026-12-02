@@ -11,4 +11,10 @@
     ORDER BY id ASC
   </select>
 
+  <select id="selectById" resultType="SproutItem">
+    SELECT *
+    FROM sprout_shop_item
+    WHERE id = #{id}
+  </select>
+
 </mapper>

@@ -15,7 +15,7 @@ import com.example.sprout.security.SproutUserDetails;
 @RestController
 public class TutorialController {
 
-  private static final int TUTORIAL_REWARD_MEBUKI = 3;
+  private static final int TUTORIAL_REWARD_MEBUKI = 300;
 
   private final SproutUserDao userDao;
   private final SproutMainTreeDao mainTreeDao;

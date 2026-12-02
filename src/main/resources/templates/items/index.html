@@ -45,10 +45,12 @@
       padding: 2px 10px; border-radius: 999px;
       font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
     }
-    .item-type-EXP  { background: #d1fae5; color: #065f46; }
+    .item-type-EXP    { background: #d1fae5; color: #065f46; }
     .item-type-MEBUKI { background: #e0f2fe; color: #0369a1; }
-    html.dark .item-type-EXP  { background: rgba(16,185,129,.18); color: #6ee7b7; }
+    .item-type-STREAK { background: #fef3c7; color: #92400e; }
+    html.dark .item-type-EXP    { background: rgba(16,185,129,.18); color: #6ee7b7; }
     html.dark .item-type-MEBUKI { background: rgba(14,165,233,.18); color: #7dd3fc; }
+    html.dark .item-type-STREAK { background: rgba(251,191,36,.18); color: #fcd34d; }
 
     .item-name { font-size: 15px; font-weight: 700; color: var(--ink); }
     .item-desc { font-size: 12px; color: var(--ink-2); line-height: 1.6; flex: 1; }
@@ -69,14 +71,19 @@
     .item-qty.has-item { background: rgba(62,122,82,.18); color: #3E7A52; }
     html.dark .item-qty.has-item { background: rgba(110,231,168,.18); color: #6ee7b7; }
 
-    .btn-buy {
+    .btn-buy, .btn-use {
       padding: 7px 18px; border-radius: 10px; font-size: 12px; font-weight: 700;
       border: none; cursor: pointer;
-      background: linear-gradient(135deg, #1B4332, #3E7A52); color: #fff;
       transition: filter .12s, opacity .12s;
     }
-    .btn-buy:hover:not(:disabled) { filter: brightness(1.12); }
-    .btn-buy:disabled { opacity: .4; cursor: not-allowed; }
+    .btn-buy {
+      background: linear-gradient(135deg, #1B4332, #3E7A52); color: #fff;
+    }
+    .btn-use {
+      background: linear-gradient(135deg, #92400e, #d97706); color: #fff;
+    }
+    .btn-buy:hover:not(:disabled), .btn-use:hover:not(:disabled) { filter: brightness(1.12); }
+    .btn-buy:disabled, .btn-use:disabled { opacity: .4; cursor: not-allowed; }
 
     .mebuki-balance {
       display: flex; align-items: center; gap: 6px;
@@ -136,11 +143,11 @@
         ショップ
       </div>
       <div class="item-grid">
-        <div th:each="item : ${allItems}" class="item-card">
+        <div th:each="item : ${allItems}" th:if="${item.costMebuki > 0}" class="item-card">
           <div style="display:flex; align-items:center; justify-content:space-between;">
             <span class="item-type-badge"
                   th:classappend="'item-type-' + ${item.itemType}"
-                  th:text="${item.itemType == 'EXP'} ? 'EXP' : 'めぶき'">EXP</span>
+                  th:text="${item.itemType == 'EXP'} ? 'EXP' : (${item.itemType == 'STREAK'} ? 'ストリーク' : 'めぶき')">EXP</span>
             <span class="item-qty"
                   th:classappend="${(quantityMap[item.id] ?: 0) > 0} ? 'has-item' : ''"
                   th:text="'所持: ' + ${quantityMap[item.id] ?: 0} + '個'">所持: 0個</span>
@@ -186,12 +193,21 @@
           <div style="display:flex; align-items:center; justify-content:space-between;">
             <span class="item-type-badge"
                   th:classappend="'item-type-' + ${item.itemType}"
-                  th:text="${item.itemType == 'EXP'} ? 'EXP' : 'めぶき'">EXP</span>
+                  th:text="${item.itemType == 'EXP'} ? 'EXP' : (${item.itemType == 'STREAK'} ? 'ストリーク' : 'めぶき')">EXP</span>
             <span class="item-qty has-item"
                   th:text="'×' + ${quantityMap[item.id]}">×1</span>
           </div>
           <div class="item-name" th:text="${item.name}">アイテム名</div>
           <div class="item-desc" th:text="${item.description}">効果説明</div>
+          <div class="item-footer" style="padding-top:10px; border-top:1px solid var(--line,#e5e7eb);">
+            <span style="font-size:11px; color:var(--ink-3);">所持 ×<span th:text="${quantityMap[item.id]}">1</span></span>
+            <button class="btn-use"
+                    th:data-item-id="${item.id}"
+                    onclick="useItem(this)">
+              <span class="buy-spinner"></span>
+              <span class="btn-use-label">使う</span>
+            </button>
+          </div>
         </div>
       </div>
     </section>
@@ -234,6 +250,63 @@
         } else {
           btn.disabled = false;
           if (typeof sproutMessage !== 'undefined') sproutMessage.show(data.message || '購入に失敗しました', 'error');
+        }
+      })
+      .catch(function() {
+        spinner.style.display = 'none';
+        label.style.display   = 'inline';
+        btn.disabled = false;
+        if (typeof sproutMessage !== 'undefined') sproutMessage.show('通信エラーが発生しました', 'error');
+      });
+    }
+
+    function useItem(btn) {
+      var itemId = btn.dataset.itemId;
+      var spinner = btn.querySelector('.buy-spinner');
+      var label   = btn.querySelector('.btn-use-label');
+      btn.disabled = true;
+      spinner.style.display = 'inline-block';
+      label.style.display   = 'none';
+
+      var params = new URLSearchParams();
+      params.append('itemId', itemId);
+      params.append(/*[[${ _csrf.parameterName }]]*/ '_csrf', /*[[${ _csrf.token }]]*/ '');
+
+      fetch(/*[[@{/shop/use}]]*/ '/shop/use', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: params.toString()
+      })
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        spinner.style.display = 'none';
+        label.style.display   = 'inline';
+        if (data.success) {
+          currentMebuki = data.mebukiWater;
+          updateMebukiDisplay(currentMebuki);
+          updateBuyButtons(currentMebuki);
+          var card = btn.closest('.item-card');
+          if (card) {
+            var qtyEl = card.querySelector('.item-qty');
+            if (qtyEl) {
+              var match = qtyEl.textContent.match(/(\d+)/);
+              var current = match ? parseInt(match[1], 10) : 0;
+              if (current <= 1) {
+                card.style.display = 'none';
+              } else {
+                qtyEl.textContent = '×' + (current - 1);
+              }
+            }
+            var footerSpan = card.querySelector('.item-footer span span');
+            if (footerSpan) {
+              var v = parseInt(footerSpan.textContent, 10);
+              if (v > 0) footerSpan.textContent = v - 1;
+            }
+          }
+          if (typeof sproutMessage !== 'undefined') sproutMessage.show('アイテムを使用しました！', 'success');
+        } else {
+          btn.disabled = false;
+          if (typeof sproutMessage !== 'undefined') sproutMessage.show(data.message || '使用に失敗しました', 'error');
         }
       })
       .catch(function() {

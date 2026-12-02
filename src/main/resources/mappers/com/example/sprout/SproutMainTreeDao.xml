@@ -55,4 +55,12 @@
     WHERE user_id = #{userId}
   </update>
 
+  <update id="updateExpBoostRemaining">
+    UPDATE sprout_main_tree
+    SET
+        exp_boost_remaining = #{remaining}
+      , updated_at          = NOW()
+    WHERE user_id = #{userId}
+  </update>
+
 </mapper>

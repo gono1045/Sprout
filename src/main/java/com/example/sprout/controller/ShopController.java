@@ -70,4 +70,24 @@ public class ShopController {
     }
     return result;
   }
+
+  @PostMapping("/shop/use")
+  @ResponseBody
+  public Map<String, Object> use(
+      @AuthenticationPrincipal SproutUserDetails userDetails,
+      @RequestParam("itemId") Long itemId) {
+
+    Long userId = userDetails.getUserId();
+    int newBalance = itemService.useItem(userId, itemId);
+
+    Map<String, Object> result = new HashMap<>();
+    if (newBalance < 0) {
+      result.put("success", false);
+      result.put("message", "アイテムがありません");
+    } else {
+      result.put("success", true);
+      result.put("mebukiWater", newBalance);
+    }
+    return result;
+  }
 }

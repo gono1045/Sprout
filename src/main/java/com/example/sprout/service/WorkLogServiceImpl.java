@@ -81,6 +81,13 @@ public class WorkLogServiceImpl implements WorkLogService {
     // EXP 計算
     int totalExp = expCalculatorService.calcExp(form.getDurationMin(), form.getSatisfaction());
 
+    // EXPブーストチェック（とくせいひりょう）
+    SproutMainTree treeForBoost = mainTreeDao.selectByUserId(userId);
+    if (treeForBoost != null && treeForBoost.getExpBoostRemaining() > 0) {
+      totalExp = (int) Math.ceil(totalExp * 1.5);
+      mainTreeDao.updateExpBoostRemaining(userId, treeForBoost.getExpBoostRemaining() - 1);
+    }
+
     // デイリー上限チェック（200EXP/日）
     LocalDate today = LocalDate.now();
     SproutDailyExpLog dailyLog = dailyExpLogDao.selectByUserIdAndDate(userId, today);
@@ -184,9 +191,21 @@ public class WorkLogServiceImpl implements WorkLogService {
         streakDao.updateStreak(userId, newCurrent, newLongest, today);
         streakDays = newCurrent;
       } else {
-        streakBroken = streak.getCurrentStreak() > 0;
-        streakDao.updateStreak(userId, 1, streak.getLongestStreak(), today);
-        streakDays = 1;
+        // あまごいてるてるシールドチェック
+        boolean shielded = streak.getShieldExpiresDate() != null
+            && !today.isAfter(streak.getShieldExpiresDate());
+        if (shielded) {
+          // シールド発動: ストリーク継続扱い（前日記録済みとして更新）
+          int newCurrent = streak.getCurrentStreak() + 1;
+          int newLongest = Math.max(streak.getLongestStreak(), newCurrent);
+          streakDao.updateStreak(userId, newCurrent, newLongest, today);
+          streakDao.updateShieldExpires(userId, null);
+          streakDays = newCurrent;
+        } else {
+          streakBroken = streak.getCurrentStreak() > 0;
+          streakDao.updateStreak(userId, 1, streak.getLongestStreak(), today);
+          streakDays = 1;
+        }
       }
     } else {
       streakDays = streak.getCurrentStreak();

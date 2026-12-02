@@ -40,4 +40,12 @@
       AND item_id = #{itemId}
   </update>
 
+  <update id="decrementQuantity">
+    UPDATE sprout_user_item
+    SET quantity = quantity - 1
+    WHERE user_id = #{userId}
+      AND item_id = #{itemId}
+      AND quantity > 0
+  </update>
+
 </mapper>

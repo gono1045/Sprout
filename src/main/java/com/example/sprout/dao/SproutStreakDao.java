@@ -20,4 +20,9 @@ public interface SproutStreakDao {
         @Param("longestStreak") int longestStreak,
         @Param("lastRecordedDate") LocalDate lastRecordedDate
     );
+
+    void updateShieldExpires(
+        @Param("userId") Long userId,
+        @Param("shieldExpiresDate") LocalDate shieldExpiresDate
+    );
 }
