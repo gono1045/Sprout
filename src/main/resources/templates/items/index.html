@@ -158,7 +158,7 @@
                   th:text="'所持: ' + ${quantityMap[item.id] ?: 0} + '個'">所持: 0個</span>
           </div>
           <img class="item-img"
-               th:src="@{/img/items/{id}.png(id=${item.id})}"
+               th:src="@{/img/items/{id}.jpg(id=${item.id})}"
                th:alt="${item.name}"
                onerror="this.style.display='none'">
           <div class="item-name" th:text="${item.name}">アイテム名</div>
@@ -207,7 +207,7 @@
                   th:text="'×' + ${quantityMap[item.id]}">×1</span>
           </div>
           <img class="item-img"
-               th:src="@{/img/items/{id}.png(id=${item.id})}"
+               th:src="@{/img/items/{id}.jpg(id=${item.id})}"
                th:alt="${item.name}"
                onerror="this.style.display='none'">
           <div class="item-name" th:text="${item.name}">アイテム名</div>
@@ -227,8 +227,11 @@
 
   </main>
 
-  <script th:inline="javascript">
-    var currentMebuki = /*[[${mebukiWater}]]*/ 0;
+  <!-- th:inline="javascript"はERR_INCOMPLETE_CHUNKED_ENCODINGを引き起こすため禁止。値はhidden inputで渡す -->
+  <input type="hidden" id="currentMebukiVal" th:value="${mebukiWater}">
+
+  <script>
+    var currentMebuki = parseInt(document.getElementById('currentMebukiVal').value || '0', 10);
 
     function buyItem(btn) {
       var itemId = btn.dataset.itemId;
@@ -243,9 +246,7 @@
 
       var params = new URLSearchParams();
       params.append('itemId', itemId);
-      params.append(/*[[${ _csrf.parameterName }]]*/ '_csrf', /*[[${ _csrf.token }]]*/ '');
-
-      fetch(/*[[@{/shop/buy}]]*/ '/shop/buy', {
+      fetch('/shop/buy', {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: params.toString()
@@ -283,9 +284,7 @@
 
       var params = new URLSearchParams();
       params.append('itemId', itemId);
-      params.append(/*[[${ _csrf.parameterName }]]*/ '_csrf', /*[[${ _csrf.token }]]*/ '');
-
-      fetch(/*[[@{/shop/use}]]*/ '/shop/use', {
+      fetch('/shop/use', {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: params.toString()
