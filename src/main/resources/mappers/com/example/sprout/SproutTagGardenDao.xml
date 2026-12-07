@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.example.sprout.dao.SproutTagGardenDao">
+
+  <select id="selectByUserId" resultType="SproutTagGarden">
+    SELECT id, user_id, slot_no, tag_id
+    FROM sprout_tag_garden
+    WHERE user_id = #{userId}
+    ORDER BY slot_no ASC
+  </select>
+
+  <select id="selectByUserIdAndSlotNo" resultType="SproutTagGarden">
+    SELECT id, user_id, slot_no, tag_id
+    FROM sprout_tag_garden
+    WHERE user_id = #{userId}
+      AND slot_no = #{slotNo}
+  </select>
+
+  <insert id="upsert">
+    INSERT INTO sprout_tag_garden (user_id, slot_no, tag_id)
+    VALUES (#{userId}, #{slotNo}, #{tagId})
+    ON CONFLICT (user_id, slot_no) DO UPDATE SET tag_id = EXCLUDED.tag_id
+  </insert>
+
+  <delete id="deleteBySlotNo">
+    DELETE FROM sprout_tag_garden
+    WHERE user_id = #{userId}
+      AND slot_no = #{slotNo}
+  </delete>
+
+  <delete id="deleteByTagId">
+    DELETE FROM sprout_tag_garden
+    WHERE user_id = #{userId}
+      AND tag_id = #{tagId}
+  </delete>
+
+</mapper>

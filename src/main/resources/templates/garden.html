@@ -45,6 +45,27 @@
         margin-top: 0.25rem;
       }
       :root.dark .garden-section-title { color: #86efac; }
+      /* スロットクリック */
+      .garden-slot { cursor: pointer; transition: background 0.15s, border-color 0.15s; }
+      .garden-slot:hover { background: var(--garden-hover); border-color: var(--garden-border); }
+      /* タグ選択モーダル */
+      #tagSelectModal {
+        display: none; position: fixed; inset: 0; z-index: 200;
+        background: rgba(0,0,0,0.45); align-items: center; justify-content: center;
+      }
+      #tagSelectModal.active { display: flex; }
+      #tagSelectModalBox {
+        background: var(--garden-bg); border: 1.5px solid var(--garden-border);
+        border-radius: 1rem; padding: 1.5rem; min-width: 320px; max-width: 480px; width: 90%;
+        max-height: 80vh; overflow-y: auto;
+      }
+      .tag-option {
+        display: flex; align-items: center; gap: 0.75rem;
+        padding: 0.6rem 0.75rem; border-radius: 0.5rem; cursor: pointer;
+        border: 1px solid transparent; transition: background 0.1s;
+        color: var(--garden-text);
+      }
+      .tag-option:hover { background: var(--garden-hover); border-color: var(--garden-border-soft); }
     </style>
     <link href="https://fonts.googleapis.com/css2?family=Merienda&family=Merriweather:wght@400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" th:href="@{/css/output.css}">
@@ -155,12 +176,32 @@
           <div class="px-6 py-5">
             <div class="grid gap-2.5" style="grid-template-columns: repeat(5, 1fr);">
               <div th:each="slot : ${gardenSlots}"
-                   class="flex flex-col items-center justify-between rounded-xl p-2 text-center transition-all duration-200 border border-dashed"
-                   style="min-height: 180px; border-color: var(--garden-border-soft);">
-                <div class="flex-1 flex flex-col items-center justify-center gap-1.5 py-4 w-full">
+                   class="garden-slot flex flex-col items-center justify-between rounded-xl p-2 text-center border border-dashed"
+                   style="min-height: 180px; border-color: var(--garden-border-soft);"
+                   th:attr="data-slot-no=${slot.slotNo}, data-tag-id=${slot.tagId}">
+
+                <!-- 未割り当て -->
+                <div th:if="${slot.tagId == null}"
+                     class="flex-1 flex flex-col items-center justify-center gap-1.5 py-4 w-full">
                   <span class="text-3xl leading-none" style="color: var(--garden-muted);">+</span>
                   <span class="text-xs" style="color: var(--garden-muted);">スロット <span th:text="${slot.slotNo}">1</span></span>
-                  <span class="text-xs" style="color: var(--garden-muted);">（G-8で設定可）</span>
+                  <span class="text-xs" style="color: var(--garden-muted);">タップして設定</span>
+                </div>
+
+                <!-- 割り当て済み -->
+                <div th:unless="${slot.tagId == null}"
+                     class="flex-1 flex flex-col items-center justify-center gap-1 py-2 w-full">
+                  <img th:src="${slot.plantImgPath}" alt="" class="w-14 h-14 object-contain" style="image-rendering:pixelated;">
+                  <span class="text-xs font-semibold truncate max-w-full px-1" style="color: var(--garden-text);" th:text="${slot.tagName}">タグ名</span>
+                  <span class="text-xs" style="color: var(--garden-muted);">Lv <span th:text="${slot.lv}">1</span> / <span th:text="${slot.stageName}">種</span></span>
+                  <!-- EXPバー -->
+                  <div class="w-full px-1 mt-1">
+                    <div class="rounded-full overflow-hidden" style="height:4px; background: var(--garden-border-soft);">
+                      <div class="h-full rounded-full" style="background: var(--garden-border);"
+                           th:style="'width:' + ${slot.expPct} + '%'"></div>
+                    </div>
+                  </div>
+                  <span class="text-xs mt-0.5" style="color: var(--garden-muted); font-size:0.65rem;">クリックで変更</span>
                 </div>
               </div>
             </div>
@@ -228,10 +269,110 @@
       </main>
     </div>
 
+    <!-- タグ選択モーダル -->
+    <div id="tagSelectModal">
+      <div id="tagSelectModalBox">
+        <div class="flex items-center justify-between mb-3">
+          <span class="font-bold text-sm" style="color: var(--garden-text);">スロット <span id="modalSlotNo">1</span> にタグを設定</span>
+          <button id="tagSelectModalClose" type="button"
+                  class="text-sm px-2 py-1 rounded" style="color: var(--garden-muted);">✕</button>
+        </div>
+        <!-- 解除ボタン（割り当て済みのみ表示） -->
+        <div id="slotRemoveWrap" class="mb-2 hidden">
+          <button id="slotRemoveBtn" type="button"
+                  class="w-full text-xs py-1.5 rounded-lg border"
+                  style="border-color: #e57373; color: #e57373; background: transparent;">
+            このスロットのタグを解除する
+          </button>
+        </div>
+        <div id="tagOptionList" class="flex flex-col gap-1">
+          <!-- JSで動的生成 -->
+        </div>
+      </div>
+    </div>
+
+    <!-- タグ一覧をJSに渡す -->
+    <script th:inline="javascript">
+      /*<![CDATA[*/
+      var GARDEN_TAGS = /*[[${tagList}]]*/ [];
+      /*]]>*/
+    </script>
+
     <script>
       document.addEventListener('DOMContentLoaded', function () {
         // Lucideアイコン初期化
         if (typeof lucide !== 'undefined') lucide.createIcons();
+
+        // ---- ガーデンスロット操作 ----
+        var modal        = document.getElementById('tagSelectModal');
+        var modalSlotNo  = document.getElementById('modalSlotNo');
+        var tagOptionList = document.getElementById('tagOptionList');
+        var removeWrap   = document.getElementById('slotRemoveWrap');
+        var removeBtn    = document.getElementById('slotRemoveBtn');
+        var currentSlot  = null;
+
+        document.querySelectorAll('.garden-slot').forEach(function (el) {
+          el.addEventListener('click', function () {
+            currentSlot = { slotNo: +el.dataset.slotNo, tagId: el.dataset.tagId || null };
+            modalSlotNo.textContent = currentSlot.slotNo;
+
+            // 解除ボタン表示
+            if (currentSlot.tagId) {
+              removeWrap.classList.remove('hidden');
+            } else {
+              removeWrap.classList.add('hidden');
+            }
+
+            // タグ選択肢を生成
+            tagOptionList.innerHTML = '';
+            (GARDEN_TAGS || []).forEach(function (tag) {
+              var div = document.createElement('div');
+              div.className = 'tag-option';
+              if (String(tag.tagId) === String(currentSlot.tagId)) {
+                div.style.borderColor = 'var(--garden-border)';
+                div.style.background  = 'var(--garden-hover)';
+              }
+              div.innerHTML =
+                '<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:' + (tag.tagColor || '#9ca3af') + ';flex-shrink:0"></span>' +
+                '<span style="font-size:0.9rem">' + escHtml(tag.tagName) + '</span>' +
+                '<span style="font-size:0.75rem;margin-left:auto;color:var(--garden-muted)">Lv' + tag.lv + '</span>';
+              div.addEventListener('click', function () {
+                assignTag(currentSlot.slotNo, tag.tagId);
+              });
+              tagOptionList.appendChild(div);
+            });
+
+            modal.classList.add('active');
+          });
+        });
+
+        document.getElementById('tagSelectModalClose').addEventListener('click', closeModal);
+        modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
+
+        removeBtn.addEventListener('click', function () {
+          if (!currentSlot) return;
+          fetch('/garden/slot/' + currentSlot.slotNo, { method: 'DELETE', headers: {'X-CSRF-TOKEN': getCsrf()} })
+            .then(function (r) { if (r.ok) location.reload(); });
+        });
+
+        function assignTag(slotNo, tagId) {
+          fetch('/garden/slot/' + slotNo + '/assign', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': getCsrf() },
+            body: JSON.stringify({ tagId: tagId })
+          }).then(function (r) { if (r.ok) location.reload(); });
+        }
+
+        function closeModal() { modal.classList.remove('active'); }
+
+        function getCsrf() {
+          return '';
+        }
+
+        function escHtml(s) {
+          return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+        }
+        // ---- /ガーデンスロット操作 ----
 
         // ダークモード切替
         var html   = document.documentElement;

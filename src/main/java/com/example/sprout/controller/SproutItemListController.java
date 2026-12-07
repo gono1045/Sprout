@@ -1,7 +1,6 @@
 package com.example.sprout.controller;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,7 +16,6 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import com.example.sprout.dao.SproutMainTreeDao;
 import com.example.sprout.dao.SproutUserDao;
 import com.example.sprout.form.SproutItemListForm;
-import com.example.sprout.model.GardenSlotViewModel;
 import com.example.sprout.model.SproutItemListDetail;
 import com.example.sprout.model.SproutMainTree;
 import com.example.sprout.model.SproutNotification;
@@ -25,6 +23,7 @@ import com.example.sprout.security.AccessControlService;
 import com.example.sprout.security.SproutUserDetails;
 import com.example.sprout.service.SproutItemListService;
 import com.example.sprout.service.SproutNotificationService;
+import com.example.sprout.service.SproutTagGardenService;
 
 @Controller
 public class SproutItemListController {
@@ -43,6 +42,9 @@ public class SproutItemListController {
 
   @Autowired
   private SproutUserDao userDao;
+
+  @Autowired
+  private SproutTagGardenService gardenService;
 
   /**
    * Top画面 初期表示
@@ -74,7 +76,7 @@ public class SproutItemListController {
     model.addAttribute("mainTreeExp",         0);
     model.addAttribute("mainTreeNextLvExp",   1_000);
     model.addAttribute("currentStreak",       0);
-    model.addAttribute("gardenSlots",         buildEmptyGardenSlots());
+    model.addAttribute("gardenSlots",         gardenService.findGardenSlots(userId));
     model.addAttribute("dailyEarned",         0);
     model.addAttribute("dailyCapped",         false);
 
@@ -86,17 +88,6 @@ public class SproutItemListController {
     model.addAttribute("tutorialCompleted", tutorialCompleted);
 
     return "sproutTop";
-  }
-
-  /** 庭園5枠スタブ（G-8でDB連携に置き換え） */
-  private List<GardenSlotViewModel> buildEmptyGardenSlots() {
-    List<GardenSlotViewModel> slots = new ArrayList<>();
-    for (int i = 1; i <= 5; i++) {
-      GardenSlotViewModel slot = new GardenSlotViewModel();
-      slot.setSlotNo(i);
-      slots.add(slot);
-    }
-    return slots;
   }
 
   /**
