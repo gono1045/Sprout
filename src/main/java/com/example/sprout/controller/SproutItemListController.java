@@ -14,15 +14,18 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 
 import com.example.sprout.dao.SproutMainTreeDao;
+import com.example.sprout.dao.SproutStreakDao;
 import com.example.sprout.dao.SproutUserDao;
 import com.example.sprout.form.SproutItemListForm;
 import com.example.sprout.model.SproutItemListDetail;
 import com.example.sprout.model.SproutMainTree;
 import com.example.sprout.model.SproutNotification;
+import com.example.sprout.model.SproutStreak;
 import com.example.sprout.security.AccessControlService;
 import com.example.sprout.security.SproutUserDetails;
 import com.example.sprout.service.SproutItemListService;
 import com.example.sprout.service.SproutNotificationService;
+import com.example.sprout.enums.SproutStage;
 import com.example.sprout.service.SproutTagGardenService;
 
 @Controller
@@ -41,6 +44,9 @@ public class SproutItemListController {
   private SproutMainTreeDao mainTreeDao;
 
   @Autowired
+  private SproutStreakDao streakDao;
+
+  @Autowired
   private SproutUserDao userDao;
 
   @Autowired
@@ -53,7 +59,8 @@ public class SproutItemListController {
   @GetMapping("/")
   public String initTop(@ModelAttribute SproutItemListForm form, Model model,
       @AuthenticationPrincipal SproutUserDetails sproutUserDetails,
-      @RequestParam(value = "tutorial", required = false) String tutorialParam) {
+      @RequestParam(value = "tutorial", required = false) String tutorialParam,
+      @RequestParam(value = "mainTreeLv", required = false) Integer mainTreeLvParam) {
 
     // タスク一覧取得
     model.addAttribute("items", sproutItemListService.init());
@@ -64,24 +71,34 @@ public class SproutItemListController {
     List<SproutNotification> notifications = notificationService.getUnread(userId);
     model.addAttribute("notifications", notifications);
 
-    // ゲーミフィケーション表示データ（G-8でDB連携に置き換え）
-    int mainTreeLv = 1;
-    int stageNo = (mainTreeLv - 1) / 10 + 1;
-    String prefix = (stageNo < 10) ? "0" : "";
-    String ext    = (stageNo == 8)  ? ".JPG" : ".PNG";
+    // メインツリー情報をDBから取得（?mainTreeLv=N で任意のLvを確認可能）
+    SproutMainTree mainTree = mainTreeDao.selectByUserId(userId);
+    int dbLv       = mainTree != null ? mainTree.getLv()       : 1;
+    int dbTotalExp = mainTree != null ? mainTree.getTotalExp() : 0;
+    int mainTreeLv = (mainTreeLvParam != null && mainTreeLvParam >= 1 && mainTreeLvParam <= 100)
+        ? mainTreeLvParam : dbLv;
+    SproutStage stage         = SproutStage.fromLv(mainTreeLv);
+    int stageIdx              = stage.getStageIndex() + 1;
+    int stageMinExp           = stage.getMinExp();
+    int stageNextMinExp       = stage.nextMinExp();
+    int expInStage            = Math.max(0, dbTotalExp - stageMinExp);
+    int expToNext             = stageNextMinExp >= 0 ? stageNextMinExp - stageMinExp : 1;
+    int expPct                = stageNextMinExp >= 0
+        ? Math.min(100, (int)(expInStage * 100L / expToNext)) : 100;
+
     model.addAttribute("mainTreeLv",          mainTreeLv);
-    model.addAttribute("mainTreeStageName",   "種");
-    model.addAttribute("mainTreeStageImgSrc", "/img/stage" + prefix + stageNo + ext);
-    model.addAttribute("mainTreeExpPct",      0);
-    model.addAttribute("mainTreeExp",         0);
-    model.addAttribute("mainTreeNextLvExp",   1_000);
-    model.addAttribute("currentStreak",       0);
+    model.addAttribute("mainTreeStageName",   stage.getStageName());
+    model.addAttribute("mainTreeStageImgSrc", "/img/main_tree_stage" + stageIdx + ".png");
+    model.addAttribute("mainTreeExpPct",      expPct);
+    model.addAttribute("mainTreeExp",         expInStage);
+    model.addAttribute("mainTreeNextLvExp",   expToNext);
+    SproutStreak streak  = streakDao.selectByUserId(userId);
+    int currentStreak    = streak != null ? streak.getCurrentStreak() : 0;
+    model.addAttribute("currentStreak",       currentStreak);
     model.addAttribute("gardenSlots",         gardenService.findGardenSlots(userId));
     model.addAttribute("dailyEarned",         0);
     model.addAttribute("dailyCapped",         false);
-
-    SproutMainTree mainTree = mainTreeDao.selectByUserId(userId);
-    model.addAttribute("mebukiWater", mainTree != null ? mainTree.getMebukiWater() : 0);
+    model.addAttribute("mebukiWater",         mainTree != null ? mainTree.getMebukiWater() : 0);
 
     boolean tutorialCompleted = "1".equals(tutorialParam) ? false
         : userDao.findByUserId(userId).map(u -> u.isTutorialCompleted()).orElse(false);

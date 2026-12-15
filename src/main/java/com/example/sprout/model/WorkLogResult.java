@@ -27,6 +27,10 @@ public class WorkLogResult {
   private boolean dailyCapped;
   /** メインツリーがLvアップした場合 true */
   private boolean mainTreeLeveledUp;
+  /** メインツリーがステージアップした場合 true */
+  private boolean mainTreeStagedUp;
+  /** ステージアップ後のステージ名 */
+  private String mainTreeStageName;
   /** メインツリーの新Lv */
   private int mainTreeLv;
   /** 更新後のメインツリー累計EXP */
@@ -63,6 +67,12 @@ public class WorkLogResult {
 
   public boolean isMainTreeLeveledUp() { return mainTreeLeveledUp; }
   public void setMainTreeLeveledUp(boolean v) { this.mainTreeLeveledUp = v; }
+
+  public boolean isMainTreeStagedUp() { return mainTreeStagedUp; }
+  public void setMainTreeStagedUp(boolean v) { this.mainTreeStagedUp = v; }
+
+  public String getMainTreeStageName() { return mainTreeStageName; }
+  public void setMainTreeStageName(String v) { this.mainTreeStageName = v; }
 
   public int getMainTreeLv() { return mainTreeLv; }
   public void setMainTreeLv(int v) { this.mainTreeLv = v; }

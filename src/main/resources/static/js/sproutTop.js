@@ -1323,6 +1323,10 @@ $(function () {
         closeModal('g4TaskModal');
         showExpModal(res.expTotal, res.mainTreeCurrentExp, res.mainTreeNextLvExp,
                      res.aiTitle, res.aiSummary, res.workLogId, res.itemId);
+        if (res.mainTreeStagedUp && res.mainTreeStageName && window.sprout && window.sprout.stageUp) {
+          window._stageUpShouldReload = true;
+          setTimeout(function() { window.sprout.stageUp({ stageName: res.mainTreeStageName }); }, 1000);
+        }
       })
       .fail(function() {
         alert('記録に失敗しました。もう一度お試しください。');

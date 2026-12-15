@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +22,7 @@ import com.example.sprout.model.AiSummaryResult;
 import com.example.sprout.model.SproutDailyExpLog;
 import com.example.sprout.model.SproutMainTree;
 import com.example.sprout.model.SproutStreak;
+import com.example.sprout.model.SproutTagList;
 import com.example.sprout.model.SproutWorkLog;
 import com.example.sprout.model.TagExpResult;
 import com.example.sprout.model.WorkLogResult;
@@ -96,14 +98,27 @@ public class WorkLogServiceImpl implements WorkLogService {
     int effectiveExp = Math.min(totalExp, remaining);
     boolean dailyCapped = (effectiveExp < totalExp);
 
-    // 対象タスクに紐づくタグ ID を取得
-    List<Long> tagIds = tagListService.selectTagsByItemId(form.getItemId())
-        .stream()
+    // 対象タスクに紐づくタグを取得（旧Lv保持のため List<SproutTagList> で受け取る）
+    List<SproutTagList> tagListItems = tagListService.selectTagsByItemId(form.getItemId());
+    List<Long> tagIds = tagListItems.stream()
         .map(t -> t.getTagId())
         .collect(Collectors.toList());
+    Map<Long, Integer> oldTagLvMap = tagListItems.stream()
+        .collect(Collectors.toMap(SproutTagList::getTagId, SproutTagList::getLv));
 
     // タグへ EXP 分配（有効EXPのみ）
     List<TagExpResult> tagResults = expCalculatorService.distributeExp(userId, tagIds, effectiveExp);
+
+    // タグのステージアップ検知
+    tagResults.forEach(t -> {
+      int oldLvTag = oldTagLvMap.getOrDefault(t.getTagId(), 1);
+      int oldStageIdx = SproutStage.fromLv(oldLvTag).getStageIndex();
+      int newStageIdx = SproutStage.fromLv(t.getNewLv()).getStageIndex();
+      if (newStageIdx > oldStageIdx) {
+        t.setStagedUp(true);
+        t.setNewStageName(SproutStage.fromLv(t.getNewLv()).getStageName());
+      }
+    });
 
     // ワークログ保存
     SproutWorkLog log = new SproutWorkLog();
@@ -121,6 +136,8 @@ public class WorkLogServiceImpl implements WorkLogService {
 
     // メインツリーへ EXP 加算
     boolean mainTreeLeveledUp = false;
+    boolean mainTreeStagedUp  = false;
+    String  mainTreeStageName = null;
     int mainTreeLv = 1;
     int mainTreeCurrentExp = 0;
     int mainTreeNextLvExp = 1_000;
@@ -142,6 +159,8 @@ public class WorkLogServiceImpl implements WorkLogService {
         int newLv   = SproutStage.fromExp(newExp).getLv();
         mainTreeDao.updateExp(userId, newExp, newLv);
         mainTreeLeveledUp = newLv > oldLv;
+        mainTreeStagedUp  = SproutStage.fromLv(newLv).getStageIndex() > SproutStage.fromLv(oldLv).getStageIndex();
+        mainTreeStageName = SproutStage.fromLv(newLv).getStageName();
         mainTreeLv = newLv;
         mainTreeCurrentExp = newExp;
       }
@@ -259,6 +278,8 @@ public class WorkLogServiceImpl implements WorkLogService {
     result.setAiSummaryFailed(aiSummaryFailed);
     result.setDailyCapped(dailyCapped);
     result.setMainTreeLeveledUp(mainTreeLeveledUp);
+    result.setMainTreeStagedUp(mainTreeStagedUp);
+    result.setMainTreeStageName(mainTreeStageName);
     result.setMainTreeLv(mainTreeLv);
     result.setMainTreeCurrentExp(mainTreeCurrentExp);
     result.setMainTreeNextLvExp(mainTreeNextLvExp);

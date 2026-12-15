@@ -480,6 +480,23 @@ var timerModal = (function () {
       }, 800);
     }
 
+    // ステージアップモーダル（タグ植物 & メインツリー）
+    var stageUpItems = [];
+    tagResults.forEach(function(t) {
+      if (t.stagedUp && t.newStageName) {
+        stageUpItems.push({ stageName: t.newStageName, plantName: t.tagName });
+      }
+    });
+    if (result.mainTreeStagedUp && result.mainTreeStageName) {
+      stageUpItems.push({ stageName: result.mainTreeStageName, plantName: 'メインツリー' });
+    }
+    if (stageUpItems.length > 0 && window.sprout && window.sprout.stageUp) {
+      window._stageUpQueue = stageUpItems.slice(1);
+      setTimeout(function() {
+        window.sprout.stageUp(stageUpItems[0]);
+      }, 1200);
+    }
+
     // バーアニメーション（少し遅らせてから）
     setTimeout(function() {
       $tagsEl.find('.timer-result-tag-exp-bar').each(function() {
