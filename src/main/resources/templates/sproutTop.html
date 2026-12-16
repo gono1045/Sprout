@@ -485,7 +485,7 @@
     <div id="gardenPlants">
       <!-- メインツリー（Lv1以外で表示） -->
       <th:block th:if="${mainTreeLv != null and mainTreeLv >= 1}">
-        <div id="mainTreeContainer" th:style="'position:absolute; left:65.9%; top:41.0%; transform:translateX(-50%) translateY(' + (${mainTreeLv} le 10 ? '-65' : '-87') + '%); width:215px; height:215px;'">
+        <div id="mainTreeContainer" th:style="'position:absolute; left:60%; top:41.0%; transform:translateX(-50%) translateY(' + (${mainTreeLv} le 10 ? '-65' : '-87') + '%); width:215px; height:215px;'">
           <div class="plant-base" th:style="'background-image: url(' + ${mainTreeStageImgSrc} + ');'"></div>
           <div th:if="${mainTreeLv == 2}"
                class="leaf-sway-rotate"
