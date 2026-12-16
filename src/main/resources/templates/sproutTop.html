@@ -1445,7 +1445,10 @@
 
       window.sprout = window.sprout || {};
 
-      function _stageImgUrl(idx) {
+      function _stageImgUrl(idx, type) {
+        if (type === 'tag') {
+          return '/img/plant_lv' + idx + '.png';
+        }
         return '/img/main_tree_stage' + idx + '.png';
       }
 
@@ -1468,23 +1471,24 @@
 
       window.sprout.stageUp = function(opts) {
         var stageName  = opts.stageName || '';
+        var type       = opts.type || 'main';
         var newIdx     = STAGE_INDEX[stageName] || 1;
         var prevIdx    = Math.max(1, newIdx - 1);
         var msg        = STAGE_MESSAGES[stageName] || stageName + ' に進化しました！';
 
         var img        = document.getElementById('stageUpPlantImg');
         var nameEl     = document.getElementById('stageUpStageName');
-        var plantEl    = document.querySelector('#mainTreeContainer .plant-base');
+        var plantEl    = type === 'main' ? document.querySelector('#mainTreeContainer .plant-base') : null;
 
         // 進化後テキストをセット（まだ非表示）
         nameEl.textContent = msg;
         nameEl.classList.remove('visible');
 
-        // ① 庭の植物をシルエット化
+        // ① 庭の植物をシルエット化（メインツリーのみ）
         if (plantEl) plantEl.classList.add('plant-stageup-silhouette');
 
         // ② モーダルに進化前画像をセット→open（まだ進化前）
-        img.src = _stageImgUrl(prevIdx);
+        img.src = _stageImgUrl(prevIdx, type);
         img.classList.remove('silhouette', 'evolve-in');
         setTimeout(function() {
           document.getElementById('stageUpOverlay').classList.add('open');
@@ -1502,7 +1506,7 @@
 
               // ⑤ 0.4秒後：進化後の画像に差し替え→フラッシュアウト
               setTimeout(function() {
-                img.src = _stageImgUrl(newIdx);
+                img.src = _stageImgUrl(newIdx, type);
                 img.classList.remove('silhouette');
                 img.classList.add('evolve-in');
                 // evolve-in解除でscale+fadeInアニメ発火

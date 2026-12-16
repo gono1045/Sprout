@@ -484,7 +484,7 @@ var timerModal = (function () {
     var stageUpItems = [];
     tagResults.forEach(function(t) {
       if (t.stagedUp && t.newStageName) {
-        stageUpItems.push({ stageName: t.newStageName, plantName: t.tagName });
+        stageUpItems.push({ stageName: t.newStageName, plantName: t.tagName, type: 'tag' });
       }
     });
     if (result.mainTreeStagedUp && result.mainTreeStageName) {
