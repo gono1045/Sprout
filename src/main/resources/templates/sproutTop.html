@@ -64,17 +64,30 @@
       /* タスクパネル */
       #gardenTaskPanel {
         position: fixed; top: 72px; left: 14px;
-        z-index: 20; width: 390px;
-        max-height: calc(100vh - 150px);
-        overflow-y: auto;
+        z-index: 20; width: 230px;
         background: rgba(255,255,255,0.88);
         border: 1px solid rgba(200,210,200,0.5);
         border-radius: 14px;
         padding: 13px 15px;
         box-shadow: 0 2px 16px rgba(0,0,0,0.11);
       }
-      #gardenTaskPanel::-webkit-scrollbar { width: 4px; }
-      #gardenTaskPanel::-webkit-scrollbar-thumb { background: rgba(45,74,56,0.25); border-radius: 2px; }
+      #gardenTaskList {
+        max-height: 136px;
+        overflow: hidden;
+        transition: max-height 0.25s ease;
+      }
+      #gardenTaskList.expanded {
+        max-height: 280px;
+        overflow-y: auto;
+      }
+      #gardenTaskList::-webkit-scrollbar { width: 4px; }
+      #gardenTaskList::-webkit-scrollbar-thumb { background: rgba(45,74,56,0.25); border-radius: 2px; }
+      #gardenExpandBtn {
+        background: none; border: none; cursor: pointer; padding: 2px;
+        color: #5a7a65; display: flex; align-items: center;
+        opacity: 0.75; transition: opacity 0.15s;
+      }
+      #gardenExpandBtn:hover { opacity: 1; }
 
       /* 昼夜切り替え */
       #gardenThemeToggle {
@@ -596,11 +609,16 @@
       <div id="gardenTaskList">
         <div style="text-align:center; color:rgba(45,74,56,0.35); font-size:12px; padding:14px 0;">読み込み中...</div>
       </div>
-      <a th:href="@{/tasks}"
-         style="display:block; text-align:center; margin-top:10px; font-size:11px;
-                color:#5a7a65; text-decoration:none; opacity:0.75;">
-        すべてのタスクを見る →
-      </a>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;">
+        <a th:href="@{/tasks}"
+           style="font-size:11px; color:#5a7a65; text-decoration:none; opacity:0.75;">
+          すべてのタスクを見る →
+        </a>
+        <button id="gardenExpandBtn" type="button" title="展開・折りたたみ"
+                style="background:none; border:none; cursor:pointer; padding:2px; color:#5a7a65; display:flex; align-items:center;">
+          <i id="gardenExpandIcon" data-lucide="chevron-down" style="width:15px;height:15px;color:#5a7a65;"></i>
+        </button>
+      </div>
     </div>
 
     <!-- ================================================================
@@ -1140,41 +1158,52 @@
         })();
 
 
-        // タスクパネル（sproutTableBody の内容をミラー）
+        // 今日のタスクパネル（APIから未完了タスクを取得して表示）
         function renderGardenTasks() {
-          var tbody = document.getElementById('sproutTableBody');
-          var rows = tbody ? tbody.querySelectorAll('.tbl-data-row') : [];
           var list = document.getElementById('gardenTaskList');
           var countEl = document.getElementById('gardenTaskCount');
-          var items = [];
 
-          rows.forEach(function(row) {
-            var cells = row.querySelectorAll('.tbl-cell');
-            if (cells.length < 3) return;
-            var title = cells[1] ? cells[1].textContent.trim() : '';
-            var tagSpan = cells[2] ? cells[2].querySelector('span, a') : null;
-            var tagName = tagSpan ? tagSpan.textContent.trim() : '';
-            if (title) items.push({ title: title, tag: tagName });
+          fetch('/task/list')
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+              var items = data.filter(function(t) {
+                return t.title && t.title.trim() && t.statusName !== '完了' && t.statusName !== '中止';
+              });
+
+              countEl.textContent = items.length + '件';
+              if (items.length === 0) {
+                list.innerHTML = '<div style="text-align:center;color:rgba(45,74,56,0.35);font-size:12px;padding:14px 0;">タスクがありません</div>';
+                return;
+              }
+              list.innerHTML = items.map(function(item) {
+                return '<div style="display:flex;align-items:center;gap:7px;padding:7px 0;border-bottom:1px solid rgba(45,74,56,0.07);">'
+                  + '<div style="width:17px;height:17px;border-radius:50%;border:1.5px solid rgba(45,74,56,0.3);flex-shrink:0;"></div>'
+                  + '<span style="flex:1;font-size:13px;color:#2d4a38;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + item.title + '</span>'
+                  + '</div>';
+              }).join('');
+            })
+            .catch(function() {
+              countEl.textContent = '-';
+              list.innerHTML = '<div style="text-align:center;color:rgba(45,74,56,0.35);font-size:12px;padding:14px 0;">読み込みに失敗しました</div>';
+            });
+        }
+
+        renderGardenTasks();
+
+        // タスクパネル 展開・折りたたみトグル
+        (function() {
+          var btn  = document.getElementById('gardenExpandBtn');
+          var icon = document.getElementById('gardenExpandIcon');
+          var list = document.getElementById('gardenTaskList');
+          if (!btn || !list) return;
+          btn.addEventListener('click', function() {
+            var expanded = list.classList.toggle('expanded');
+            if (icon) {
+              icon.setAttribute('data-lucide', expanded ? 'chevron-up' : 'chevron-down');
+              lucide.createIcons({ elements: [icon] });
+            }
           });
-
-          countEl.textContent = items.length + '件';
-          if (items.length === 0) {
-            list.innerHTML = '<div style="text-align:center;color:rgba(45,74,56,0.35);font-size:12px;padding:14px 0;">タスクがありません</div>';
-            return;
-          }
-          list.innerHTML = items.map(function(item) {
-            return '<div style="display:flex;align-items:center;gap:7px;padding:7px 0;border-bottom:1px solid rgba(45,74,56,0.07);">'
-              + '<div style="width:17px;height:17px;border-radius:50%;border:1.5px solid rgba(45,74,56,0.3);flex-shrink:0;"></div>'
-              + '<span style="flex:1;font-size:13px;color:#2d4a38;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + item.title + '</span>'
-              + (item.tag ? '<span style="font-size:10px;padding:2px 7px;border-radius:12px;background:rgba(90,158,114,0.15);color:#2d6b3e;white-space:nowrap;flex-shrink:0;">' + item.tag + '</span>' : '')
-              + '</div>';
-          }).join('');
-        }
-
-        var tbody = document.getElementById('sproutTableBody');
-        if (tbody) {
-          new MutationObserver(renderGardenTasks).observe(tbody, { childList: true, subtree: true });
-        }
+        })();
 
         // 通知ベル & ドロワー & スプリグダイアログ
         (function() {
