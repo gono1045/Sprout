@@ -97,6 +97,22 @@ var itemUpdateModal = (function () {
 
       // 更新
       if (modalFlg == 1) {
+        const $titleInput = _this.modalEl.find('[name="title"]');
+        const title = $titleInput.val();
+        if (!title || !title.trim()) {
+          $titleInput[0].style.borderColor = 'rgb(239, 68, 68)';
+          $titleInput[0].style.backgroundColor = 'rgb(254, 242, 242)';
+          $titleInput.one('input.validation', function() {
+            this.style.borderColor = '';
+            this.style.backgroundColor = '';
+            clearValidationToast();
+          });
+          showValidationToast('タイトルを入力してください');
+          return;
+        }
+        $titleInput[0].style.borderColor = '';
+        $titleInput[0].style.backgroundColor = '';
+        clearValidationToast();
         sprout.util.sendForm({
             url: "/task/update",
             form: _this.formId,
