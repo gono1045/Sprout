@@ -209,6 +209,15 @@ var timerModal = (function () {
     // 登録
     _$id('timerBtnRegister').off('click.timer').on('click.timer', _register);
 
+    // 気づきメモ文字カウンター
+    _$id('timerMemo').off('input.memoCount').on('input.memoCount', function() {
+      var len = _$id('timerMemo').val().length;
+      var $countEl = _$id('timerMemoCount');
+      if ($countEl.length) {
+        $countEl.text(len).css('color', len >= 200 ? '#dc2626' : '');
+      }
+    });
+
     // × 閉じる（idle 時のみ有効）
     _$id('timerCloseBtn').off('click.timer').on('click.timer', function() {
       _clearStorage();

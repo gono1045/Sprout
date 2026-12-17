@@ -421,7 +421,10 @@ html.dark .timer-knowledge-banner-text { color: var(--moss-2); }
             気づきメモ
             <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--ink-3);">（任意）</span>
           </div>
-          <textarea class="timer-memo" id="timerMemo" placeholder="今回の作業で気づいたことや学んだことを残しておきましょう"></textarea>
+          <textarea class="timer-memo" id="timerMemo" maxlength="200" placeholder="今回の作業で気づいたことや学んだことを残しておきましょう"></textarea>
+          <p style="text-align:right;font-size:11px;color:var(--ink-3);margin-top:4px;">
+            <span id="timerMemoCount">0</span>/200
+          </p>
         </div>
 
         <!-- 登録ボタン -->
