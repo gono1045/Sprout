@@ -236,7 +236,10 @@
     function buyItem(btn) {
       var itemId = btn.dataset.itemId;
       var cost   = parseInt(btn.dataset.cost, 10);
-      if (currentMebuki < cost) return;
+      if (currentMebuki < cost) {
+        sprout.message.toast({ message: 'めぶきのみずが足りません', type: 'error' });
+        return;
+      }
 
       var spinner = btn.querySelector('.buy-spinner');
       var label   = btn.querySelector('.btn-buy-label');
@@ -260,17 +263,17 @@
           updateMebukiDisplay(currentMebuki);
           updateBuyButtons(currentMebuki);
           updateQtyDisplay(itemId);
-          if (typeof sproutMessage !== 'undefined') sproutMessage.show('購入しました！', 'success');
+          sprout.message.toast({ message: '購入しました！', type: 'success' });
         } else {
           btn.disabled = false;
-          if (typeof sproutMessage !== 'undefined') sproutMessage.show(data.message || '購入に失敗しました', 'error');
+          sprout.message.toast({ message: data.message || '購入に失敗しました', type: 'error' });
         }
       })
       .catch(function() {
         spinner.style.display = 'none';
         label.style.display   = 'inline';
         btn.disabled = false;
-        if (typeof sproutMessage !== 'undefined') sproutMessage.show('通信エラーが発生しました', 'error');
+        sprout.message.toast({ message: '通信エラーが発生しました', type: 'error' });
       });
     }
 
@@ -315,17 +318,17 @@
               if (v > 0) footerSpan.textContent = v - 1;
             }
           }
-          if (typeof sproutMessage !== 'undefined') sproutMessage.show('アイテムを使用しました！', 'success');
+          sprout.message.toast({ message: 'アイテムを使用しました！', type: 'success' });
         } else {
           btn.disabled = false;
-          if (typeof sproutMessage !== 'undefined') sproutMessage.show(data.message || '使用に失敗しました', 'error');
+          sprout.message.toast({ message: data.message || '使用に失敗しました', type: 'error' });
         }
       })
       .catch(function() {
         spinner.style.display = 'none';
         label.style.display   = 'inline';
         btn.disabled = false;
-        if (typeof sproutMessage !== 'undefined') sproutMessage.show('通信エラーが発生しました', 'error');
+        sprout.message.toast({ message: '通信エラーが発生しました', type: 'error' });
       });
     }
 
