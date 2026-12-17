@@ -9,7 +9,9 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
 import com.example.sprout.dao.StreakStatsDao;
+import com.example.sprout.dao.SproutStreakDao;
 import com.example.sprout.model.StreakStats;
+import com.example.sprout.model.SproutStreak;
 import com.example.sprout.security.SproutUserDetails;
 
 @Controller
@@ -17,6 +19,9 @@ public class TasksController {
 
     @Autowired
     private StreakStatsDao streakStatsDao;
+
+    @Autowired
+    private SproutStreakDao sproutStreakDao;
 
     @GetMapping("/tasks")
     public String initTasks(Model model,
@@ -32,7 +37,8 @@ public class TasksController {
         stats.setMonthKnowledgeCount(streakStatsDao.countKnowledgeSince(userId, today.withDayOfMonth(1)));
         stats.setYearTaskCount(      streakStatsDao.countWorkLogSince(userId,  today.withDayOfYear(1)));
         stats.setYearKnowledgeCount( streakStatsDao.countKnowledgeSince(userId, today.withDayOfYear(1)));
-        stats.setStreakDays(0); // G-9で実装
+        SproutStreak streak = sproutStreakDao.selectByUserId(userId);
+        stats.setStreakDays(streak != null ? streak.getCurrentStreak() : 0);
 
         model.addAttribute("loginId", sproutUserDetails.getLoginId());
         model.addAttribute("streakStats", stats);
