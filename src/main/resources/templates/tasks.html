@@ -54,14 +54,14 @@
       #tasksRoot .tbl-data-row .tbl-cell .sprout-link {
         color: var(--garden-text) !important;
       }
-      /* グリッド列幅: 8列目(進捗記録)を72px、9列目(操作)を56pxに拡張 */
+      /* グリッド列幅 */
       #tasksRoot .tbl-row {
-        grid-template-columns: 28px 1.8fr 200px 90px 70px 105px 1.2fr 72px 56px;
+        grid-template-columns: 28px 2.5fr 160px 90px 70px 105px 1.2fr 72px 56px;
       }
     </style>
     <link href="https://fonts.googleapis.com/css2?family=Merienda&family=Merriweather:wght@400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
-    <link rel="stylesheet" th:href="@{/css/output.css}">
+    <link rel="stylesheet" th:href="@{/css/output.css(v='20261218')}">
     <link rel="icon" type="image/png" th:href="@{/img/favicon.ico}">
     <script src="https://unpkg.com/lucide@latest" defer></script>
     <script src="https://code.jquery.com/jquery-3.7.1.min.js" defer></script>
@@ -73,7 +73,7 @@
     <script th:src="@{/js/sprout-tags.js}" defer></script>
     <script th:src="@{/js/itemUpdateModal.js}" defer></script>
     <script th:src="@{/js/timerModal.js}" defer></script>
-    <script th:src="@{/js/tasks.js}" defer></script>
+    <script th:src="@{/js/tasks.js(v='20261218')}" defer></script>
   </head>
   <body class="font-body min-h-screen"
         style="background-color: var(--paper); color: var(--text-primary);">
@@ -168,7 +168,7 @@
         </div>
       </header>
 
-      <main class="px-8 py-6 max-w-5xl mx-auto">
+      <main class="px-10 py-6 max-w-7xl mx-auto">
 
         <!-- ストリーク統計 -->
         <p class="garden-section-title">ストリーク</p>

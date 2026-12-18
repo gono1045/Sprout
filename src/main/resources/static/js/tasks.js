@@ -109,10 +109,7 @@ $(function () {
       $row.html(
         '<div class="tbl-cell"></div>' +
         '<div class="tbl-cell" data-inline-field="title" style="position:relative;">' +
-          '<span class="sprout-link" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:20px;">' + escapeHtml(item.title) + '</span>' +
-          '<button class="btn-open-modal" data-row-id="' + item.id + '" title="詳細を開く">' +
-            '<i data-lucide="arrow-up-right" style="width:15px;height:15px;"></i>' +
-          '</button>' +
+          '<span class="sprout-link" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escapeHtml(item.title) + '</span>' +
         '</div>' +
         '<div class="tbl-cell">' +
           '<div class="sprout-tag-mount" data-item-id="' + item.id + '"></div>' +
@@ -333,12 +330,12 @@ $(function () {
     });
   });
 
-  // ===== 詳細モーダル =====
+  // ===== 詳細モーダル（鉛筆ボタン） =====
   $(_this.tableId)
     .off('click.openUpdateModal')
-    .on('click.openUpdateModal', '.btn-open-modal', function(e) {
+    .on('click.openUpdateModal', '.btn-record', function(e) {
       e.stopPropagation();
-      var itemId = $(this).data('row-id');
+      var itemId = $(this).data('item-id');
       if (!itemId) return;
       sprout.util.openModal({
         modalId: 'itemUpdateModal',
@@ -378,6 +375,276 @@ $(function () {
           timerModal.init($modalEl);
         }
       });
+    });
+
+  // ===== インライン編集 =====
+
+  var INLINE_STATUS_OPTS = [
+    { cd: 1, name: '未着手', cls: 'status-pill status-pill--todo' },
+    { cd: 2, name: '進行中', cls: 'status-pill status-pill--doing' },
+    { cd: 3, name: '完了',   cls: 'status-pill status-pill--done' }
+  ];
+  var INLINE_PRIORITY_OPTS = [
+    { cd: 3, name: '高', cls: 'priority-pill priority-pill--high' },
+    { cd: 2, name: '中', cls: 'priority-pill priority-pill--mid' },
+    { cd: 1, name: '低', cls: 'priority-pill priority-pill--low' }
+  ];
+
+  var _activeInlineClose = null;
+
+  function _closeActiveInline() {
+    if (_activeInlineClose) { _activeInlineClose(); _activeInlineClose = null; }
+  }
+
+  function inlineSave(item, changes) {
+    var updated = $.extend({}, item, changes);
+    var deadlineStr = '';
+    if (updated.deadline) {
+      deadlineStr = dayjs(updated.deadline).format('YYYY/MM/DD');
+    }
+    return $.ajax({
+      url: '/task/update',
+      type: 'POST',
+      data: {
+        id: updated.id,
+        title: updated.title || '',
+        statusCd: updated.statusCd,
+        priorityCd: updated.priorityCd,
+        deadline: deadlineStr,
+        detail: updated.detail || ''
+      }
+    }).done(function() {
+      var idx = _allItems.findIndex(function(i) { return i.id === item.id; });
+      if (idx !== -1) $.extend(_allItems[idx], changes);
+      sprout.message.toast({ message: '保存しました', type: 'success' });
+    }).fail(function() {
+      sprout.message.toast({ message: '保存に失敗しました', type: 'error' });
+    });
+  }
+
+  function startTextEdit($cell, currentVal, onSave, onCancel) {
+    var $input = $('<input type="text" class="inline-edit-input">').val(currentVal || '');
+    $cell.html($input);
+    $input.focus().select();
+    var committed = false;
+
+    function doSave() {
+      if (committed) return;
+      committed = true;
+      _activeInlineClose = null;
+      $input.off('blur.inlineEdit');
+      onSave($input.val());
+    }
+    function doCancel() {
+      if (committed) return;
+      committed = true;
+      _activeInlineClose = null;
+      $input.off('blur.inlineEdit');
+      onCancel();
+    }
+
+    _activeInlineClose = doSave;
+
+    $input
+      .on('blur.inlineEdit', function() { doSave(); })
+      .on('keydown.inlineEdit', function(e) {
+        if (e.key === 'Escape') { doCancel(); }
+        else if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); doSave(); }
+      });
+  }
+
+  function startDropdownEdit($cell, options, onSave) {
+    var rect = $cell[0].getBoundingClientRect();
+    var optHtml = options.map(function(opt) {
+      return '<div class="sprout-inline-opt" data-cd="' + opt.cd + '" ' +
+        'style="padding:5px 10px;cursor:pointer;border-radius:7px;">' +
+        '<span class="' + opt.cls + '">' + opt.name + '</span></div>';
+    }).join('');
+
+    var maxHeight = 220;
+    var top = rect.bottom + 2;
+    if (top + maxHeight > window.innerHeight) {
+      top = Math.max(8, rect.top - maxHeight - 2);
+    }
+
+    var $dd = $('<div id="sprout-inline-dropdown" style="' +
+      'position:fixed;left:' + rect.left + 'px;top:' + top + 'px;' +
+      'max-height:' + maxHeight + 'px;overflow-y:auto;z-index:99999;' +
+      'background:var(--card,#fff);border:1px solid var(--line,#E6DFCD);' +
+      'border-radius:10px;box-shadow:0 4px 20px rgba(27,67,50,0.12);' +
+      'padding:6px;display:flex;flex-direction:column;gap:3px;' +
+    '">' + optHtml + '</div>');
+    $('body').append($dd);
+
+    function closeDropdown() {
+      if (_activeInlineClose === closeDropdown) _activeInlineClose = null;
+      $dd.remove();
+      $(document).off('click.inlineDropdown keydown.inlineDropdownEsc');
+      document.removeEventListener('scroll', onScroll, true);
+    }
+    function onScroll(e) {
+      if ($dd[0].contains(e.target)) return;
+      closeDropdown();
+    }
+    _activeInlineClose = closeDropdown;
+
+    $(document)
+      .off('click.inlineDropdown')
+      .on('click.inlineDropdown', function(e) {
+        var $opt = $(e.target).closest('.sprout-inline-opt');
+        if ($opt.length) {
+          var cd = Number($opt.data('cd'));
+          closeDropdown();
+          onSave(cd);
+          return;
+        }
+        if (!$(e.target).closest('#sprout-inline-dropdown').length) {
+          closeDropdown();
+        }
+      });
+
+    $(document)
+      .off('keydown.inlineDropdownEsc')
+      .on('keydown.inlineDropdownEsc', function(e) {
+        if (e.key === 'Escape') { closeDropdown(); }
+      });
+
+    document.addEventListener('scroll', onScroll, true);
+  }
+
+  function startDateEdit($cell, currentDeadline, onSave, onCancel) {
+    var defaultDate = currentDeadline ? dayjs(currentDeadline).toDate() : null;
+    var $input = $('<input type="text" class="inline-edit-input" readonly placeholder="日付を選択">');
+    $cell.html($input);
+    var committed = false;
+
+    var fp = flatpickr($input[0], {
+      locale: 'ja',
+      dateFormat: 'Y/m/d',
+      defaultDate: defaultDate,
+      disableMobile: true,
+      allowInput: false,
+      onClose: function(selectedDates) {
+        if (committed) return;
+        committed = true;
+        _activeInlineClose = null;
+        fp.destroy();
+        if (selectedDates.length > 0) {
+          onSave(dayjs(selectedDates[0]).format('YYYY-MM-DD'));
+        } else {
+          onCancel();
+        }
+      }
+    });
+
+    _activeInlineClose = function() {
+      if (committed) return;
+      fp.close();
+    };
+
+    $input.on('keydown.inlineEdit', function(e) {
+      if (e.key === 'Escape') {
+        if (committed) return;
+        committed = true;
+        _activeInlineClose = null;
+        fp.close();
+        fp.destroy();
+        onCancel();
+      }
+    });
+
+    fp.open();
+  }
+
+  $(_this.tableId)
+    .off('click.inlineEdit')
+    .on('click.inlineEdit', '.tbl-cell[data-inline-field]', function(e) {
+      e.stopPropagation();
+
+      if ($(e.target).closest('.btn-record, .btn-measure').length) return;
+      if ($(this).find('input, textarea').length) return;
+
+      _closeActiveInline();
+      if (typeof sprout !== 'undefined' && sprout.tags && typeof sprout.tags.closeActiveEdit === 'function') {
+        sprout.tags.closeActiveEdit();
+      }
+
+      var field = $(this).data('inline-field');
+      var $cell = $(this);
+      var itemId = Number($cell.closest('.tbl-data-row').data('item-id'));
+      var item = _allItems.find(function(i) { return i.id === itemId; });
+      if (!item) return;
+
+      var origHtml = $cell.html();
+
+      switch (field) {
+        case 'title':
+          startTextEdit($cell, item.title,
+            function(newVal) {
+              if (!newVal.trim()) { $cell.html(origHtml); return; }
+              inlineSave(item, { title: newVal.trim() })
+                .done(function() {
+                  var u = _allItems.find(function(i) { return i.id === itemId; });
+                  $cell.html('<span class="sprout-link" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escapeHtml(u.title) + '</span>');
+                })
+                .fail(function() { $cell.html(origHtml); });
+            },
+            function() { $cell.html(origHtml); }
+          );
+          break;
+
+        case 'detail':
+          startTextEdit($cell, item.detail || '',
+            function(newVal) {
+              inlineSave(item, { detail: newVal })
+                .done(function() {
+                  var u = _allItems.find(function(i) { return i.id === itemId; });
+                  var dt = u.detail || '';
+                  var disp = dt.length > 40 ? escapeHtml(dt.substring(0, 40)) + '…' : (escapeHtml(dt) || '-');
+                  $cell.html('<span title="' + escapeHtml(dt) + '">' + disp + '</span>');
+                  $cell.attr('title', escapeHtml(dt));
+                })
+                .fail(function() { $cell.html(origHtml); });
+            },
+            function() { $cell.html(origHtml); }
+          );
+          break;
+
+        case 'statusCd':
+          startDropdownEdit($cell, INLINE_STATUS_OPTS, function(newCd) {
+            var opt = INLINE_STATUS_OPTS.find(function(o) { return o.cd === newCd; });
+            inlineSave(item, { statusCd: newCd, statusName: opt ? opt.name : '' })
+              .done(function() { renderTable(getFilteredItems()); })
+              .fail(function() { $cell.html(origHtml); });
+          });
+          break;
+
+        case 'priorityCd':
+          startDropdownEdit($cell, INLINE_PRIORITY_OPTS, function(newCd) {
+            var opt = INLINE_PRIORITY_OPTS.find(function(o) { return o.cd === newCd; });
+            inlineSave(item, { priorityCd: newCd, priorityName: opt ? opt.name : '' })
+              .done(function() {
+                var u = _allItems.find(function(i) { return i.id === itemId; });
+                $cell.html(renderPriorityPill(u.priorityCd, u.priorityName));
+              })
+              .fail(function() { $cell.html(origHtml); });
+          });
+          break;
+
+        case 'deadline':
+          startDateEdit($cell, item.deadline,
+            function(newIsoDate) {
+              inlineSave(item, { deadline: newIsoDate })
+                .done(function() {
+                  var u = _allItems.find(function(i) { return i.id === itemId; });
+                  $cell.html(u.deadline ? dayjs(u.deadline).format('MM/DD') : '-');
+                })
+                .fail(function() { $cell.html(origHtml); });
+            },
+            function() { $cell.html(origHtml); }
+          );
+          break;
+      }
     });
 
   // ===== タスク更新イベント =====
