@@ -428,12 +428,13 @@ $(function () {
     $input.focus().select();
     var committed = false;
 
-    function doSave() {
+    function doSave(fromKeyboard) {
       if (committed) return;
+      var result = onSave($input.val(), $input, fromKeyboard);
+      if (result === false) return;
       committed = true;
       _activeInlineClose = null;
       $input.off('blur.inlineEdit');
-      onSave($input.val());
     }
     function doCancel() {
       if (committed) return;
@@ -443,13 +444,13 @@ $(function () {
       onCancel();
     }
 
-    _activeInlineClose = doSave;
+    _activeInlineClose = function() { doSave(false); };
 
     $input
-      .on('blur.inlineEdit', function() { doSave(); })
+      .on('blur.inlineEdit', function() { doSave(false); })
       .on('keydown.inlineEdit', function(e) {
         if (e.key === 'Escape') { doCancel(); }
-        else if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); doSave(); }
+        else if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); doSave(true); }
       });
   }
 
@@ -580,8 +581,17 @@ $(function () {
       switch (field) {
         case 'title':
           startTextEdit($cell, item.title,
-            function(newVal) {
-              if (!newVal.trim()) { $cell.html(origHtml); return; }
+            function(newVal, $inp, fromKeyboard) {
+              if (!newVal.trim()) {
+                if (fromKeyboard) {
+                  $inp.css('border-color', '#ef4444');
+                  sprout.message.toast({ message: 'タイトルを入力してください', type: 'error' });
+                  setTimeout(function() { $inp.select(); }, 10);
+                } else {
+                  $cell.html(origHtml);
+                }
+                return false;
+              }
               inlineSave(item, { title: newVal.trim() })
                 .done(function() {
                   var u = _allItems.find(function(i) { return i.id === itemId; });
