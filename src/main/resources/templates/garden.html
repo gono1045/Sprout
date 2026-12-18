@@ -323,18 +323,27 @@
               removeWrap.classList.add('hidden');
             }
 
-            // タグ選択肢を生成
+            // 他スロットに割り当て済みのタグIDを収集
+            var assignedTagIds = [];
+            document.querySelectorAll('.garden-slot').forEach(function (s) {
+              var tid = s.dataset.tagId;
+              if (tid && tid !== 'null' && String(tid) !== String(currentSlot.tagId)) {
+                assignedTagIds.push(String(tid));
+              }
+            });
+
+            // タグ選択肢を生成（現在スロット割当済み・他スロット割当済みはスキップ）
             tagOptionList.innerHTML = '';
             (GARDEN_TAGS || []).forEach(function (tag) {
+              if (String(tag.tagId) === String(currentSlot.tagId)) return;
+              if (assignedTagIds.indexOf(String(tag.tagId)) !== -1) return;
               var div = document.createElement('div');
               div.className = 'tag-option';
-              if (String(tag.tagId) === String(currentSlot.tagId)) {
-                div.style.borderColor = 'var(--garden-border)';
-                div.style.background  = 'var(--garden-hover)';
-              }
               div.innerHTML =
-                '<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:' + (tag.tagColor || '#9ca3af') + ';flex-shrink:0"></span>' +
-                '<span style="font-size:0.9rem">' + escHtml(tag.tagName) + '</span>' +
+                '<span class="tag-chip ' + escHtml(tag.tagColor || '') + '" ' +
+                  'style="padding:3px 10px;border-radius:9999px;color:#fff;font-size:12px;font-weight:500;">' +
+                  escHtml(tag.tagName) +
+                '</span>' +
                 '<span style="font-size:0.75rem;margin-left:auto;color:var(--garden-muted)">Lv' + tag.lv + '</span>';
               div.addEventListener('click', function () {
                 assignTag(currentSlot.slotNo, tag.tagId);
