@@ -64,7 +64,7 @@
       /* タスクパネル */
       #gardenTaskPanel {
         position: fixed; top: 72px; left: 14px;
-        z-index: 20; width: 230px;
+        z-index: 20; width: 340px;
         background: rgba(255,255,255,0.88);
         border: 1px solid rgba(200,210,200,0.5);
         border-radius: 14px;
@@ -1176,11 +1176,16 @@
                 return;
               }
               list.innerHTML = items.map(function(item) {
-                return '<div style="display:flex;align-items:center;gap:7px;padding:7px 0;border-bottom:1px solid rgba(45,74,56,0.07);">'
-                  + '<div style="width:17px;height:17px;border-radius:50%;border:1.5px solid rgba(45,74,56,0.3);flex-shrink:0;"></div>'
-                  + '<span style="flex:1;font-size:13px;color:#2d4a38;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + item.title + '</span>'
+                var escapedTitle = item.title.replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+                return '<div style="display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid rgba(45,74,56,0.07);">'
+                  + '<div style="width:15px;height:15px;border-radius:50%;border:1.5px solid rgba(45,74,56,0.3);flex-shrink:0;"></div>'
+                  + '<span class="garden-task-title" data-item-id="' + item.id + '" style="flex:1;font-size:12px;color:#2d4a38;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;min-width:0;" title="' + escapedTitle + '">' + escapedTitle + '</span>'
+                  + '<button class="garden-task-timer-btn" data-item-id="' + item.id + '" data-item-title="' + escapedTitle + '" style="background:none;border:none;cursor:pointer;padding:2px 3px;flex-shrink:0;color:rgba(45,74,56,0.5);line-height:1;" title="工数を計測する">'
+                  +   '<i data-lucide="timer" style="width:14px;height:14px;"></i>'
+                  + '</button>'
                   + '</div>';
               }).join('');
+              if (window.lucide) lucide.createIcons({ elements: Array.from(list.querySelectorAll('[data-lucide]')) });
             })
             .catch(function() {
               countEl.textContent = '-';
@@ -1204,6 +1209,42 @@
             }
           });
         })();
+
+        // タスクパネル クリックイベント（タイトル→更新モーダル、タイマーボタン→タイマーモーダル）
+        document.getElementById('gardenTaskList').addEventListener('click', function(e) {
+          var timerBtn = e.target.closest('.garden-task-timer-btn');
+          if (timerBtn) {
+            e.stopPropagation();
+            var itemId    = timerBtn.dataset.itemId;
+            var itemTitle = timerBtn.dataset.itemTitle;
+            if (!itemId) return;
+            sprout.util.openModal({
+              modalId: 'timerModal',
+              url: '/work-log/modal',
+              data: { itemId: itemId, itemTitle: itemTitle },
+              skipFormCheck: true,
+              callBack: function($modalEl) {
+                $modalEl.off('click.modal-bg').on('click.modal-bg', function(ev) {
+                  if (ev.target !== this) return;
+                  var state = localStorage.getItem('sprout_timer_state') || 'idle';
+                  if (state === 'idle') { $modalEl.remove(); }
+                });
+                timerModal.init($modalEl);
+              }
+            });
+            return;
+          }
+          var target = e.target.closest('.garden-task-title');
+          if (!target) return;
+          var itemId = target.dataset.itemId;
+          if (!itemId) return;
+          sprout.util.openModal({
+            modalId: 'itemUpdateModal',
+            url: '/modal/update',
+            data: { modalFlg: 1, id: itemId },
+            callBack: function($modalEl) { itemUpdateModal.init($modalEl); }
+          });
+        });
 
         // 通知ベル & ドロワー & スプリグダイアログ
         (function() {
