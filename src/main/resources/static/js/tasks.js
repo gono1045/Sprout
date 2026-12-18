@@ -584,7 +584,7 @@ $(function () {
             function(newVal, $inp, fromKeyboard) {
               if (!newVal.trim()) {
                 if (fromKeyboard) {
-                  $inp.css('border-color', '#ef4444');
+                  $inp.css({ 'border': '1.5px solid #ef4444', 'border-radius': '3px', 'padding': '2px 4px' });
                   sprout.message.toast({ message: 'タイトルを入力してください', type: 'error' });
                   setTimeout(function() { $inp.select(); }, 10);
                 } else {
