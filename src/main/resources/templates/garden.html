@@ -67,6 +67,56 @@
       }
       .tag-option:hover { background: var(--garden-hover); border-color: var(--garden-border-soft); }
     </style>
+    <style>
+      /* 種まきアニメーション（ガーデン画面） */
+      #gardenPlantOverlay {
+        position: fixed; inset: 0; z-index: 200;
+        background: rgba(0,0,0,0.5);
+        align-items: center; justify-content: center;
+      }
+      #gardenPlantCard {
+        background: white; border-radius: 20px; padding: 32px 36px;
+        display: flex; flex-direction: column; align-items: center; gap: 16px;
+        min-width: 220px; text-align: center;
+        box-shadow: 0 8px 40px rgba(0,0,0,0.22); position: relative;
+      }
+      #gardenPlantScene { width: 120px; height: 120px; position: relative; }
+      #gardenSoilCircle {
+        width: 80px; height: 32px; background: #8B6347;
+        border-radius: 50%; position: absolute; bottom: 0; left: 50%;
+        transform: translateX(-50%);
+      }
+      #gardenSoilCircle::after {
+        content: ''; position: absolute; inset: 0; background: #6B4B2F;
+        border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+      }
+      .sprout-anim-el {
+        position: absolute; bottom: 24px; left: 50%;
+        transform: translateX(-50%) scaleY(0);
+        transform-origin: bottom center; font-size: 48px;
+        transition: transform 0.5s cubic-bezier(0.34,1.56,0.64,1); line-height: 1;
+      }
+      .sprout-anim-el.grown { transform: translateX(-50%) scaleY(1); }
+      .plant-msg-el { font-size: 16px; font-weight: 700; color: #1a2e1f; opacity: 0; transition: opacity 0.4s ease 0.4s; }
+      .plant-msg-el.visible { opacity: 1; }
+      .plant-sub-el { font-size: 12px; color: #5a7a65; opacity: 0; transition: opacity 0.4s ease 0.6s; }
+      .plant-sub-el.visible { opacity: 1; }
+      .plant-close-el {
+        padding: 8px 28px; border-radius: 999px; border: none;
+        background: #3eaa5a; color: #fff; font-size: 13px; font-weight: 600;
+        cursor: pointer; opacity: 0; transition: opacity 0.3s ease 0.8s;
+      }
+      .plant-close-el:hover { background: #2d8a4a; }
+      .plant-close-el.visible { opacity: 1; }
+      .garden-plant-particle {
+        position: absolute; width: 7px; height: 7px; border-radius: 50%;
+        background: #8B6347; opacity: 0; pointer-events: none;
+      }
+      @keyframes gardenParticleFly {
+        0% { transform: translate(0,0) scale(1); opacity: 0.8; }
+        100% { transform: translate(var(--gtx), var(--gty)) scale(0.3); opacity: 0; }
+      }
+    </style>
     <link href="https://fonts.googleapis.com/css2?family=Merienda&family=Merriweather:wght@400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" th:href="@{/css/output.css}">
     <link rel="icon" type="image/png" th:href="@{/img/favicon.ico}">
@@ -76,6 +126,22 @@
   </head>
   <body class="font-body min-h-screen"
         style="background-color: var(--paper); color: var(--text-primary);">
+    <!-- 種まきアニメーションオーバーレイ -->
+    <div id="gardenPlantOverlay" style="display:none; align-items:center; justify-content:center;">
+      <div id="gardenPlantCard">
+        <div id="gardenPlantScene">
+          <div id="gardenSoilCircle"></div>
+          <div id="gardenSproutEmoji" class="sprout-anim-el">🌱</div>
+        </div>
+        <div id="gardenPlantMsg" class="plant-msg-el"></div>
+        <div id="gardenPlantSub" class="plant-sub-el">これからしっかり育てよう！</div>
+        <button id="gardenPlantCloseBtn" class="plant-close-el"
+                onclick="document.getElementById('gardenPlantOverlay').style.display='none'; location.reload();">
+          閉じる
+        </button>
+      </div>
+    </div>
+
     <div id="gardenRoot">
       <!-- ヘッダー -->
       <header class="header sticky top-0 z-50 h-20 border-b bg-[var(--paper)]">
@@ -345,9 +411,9 @@
                   escHtml(tag.tagName) +
                 '</span>' +
                 '<span style="font-size:0.75rem;margin-left:auto;color:var(--garden-muted)">Lv' + tag.lv + '</span>';
-              div.addEventListener('click', function () {
-                assignTag(currentSlot.slotNo, tag.tagId);
-              });
+              div.addEventListener('click', (function(t) { return function () {
+                assignTag(currentSlot.slotNo, t.tagId, t.tagName);
+              }; })(tag));
               tagOptionList.appendChild(div);
             });
 
@@ -364,12 +430,52 @@
             .then(function (r) { if (r.ok) location.reload(); });
         });
 
-        function assignTag(slotNo, tagId) {
+        function assignTag(slotNo, tagId, tagName) {
           fetch('/garden/slot/' + slotNo + '/assign', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': getCsrf() },
             body: JSON.stringify({ tagId: tagId })
-          }).then(function (r) { if (r.ok) location.reload(); });
+          }).then(function (r) {
+            if (r.ok) {
+              closeModal();
+              showGardenPlantAnim(tagName || 'タグ');
+            }
+          });
+        }
+
+        function showGardenPlantAnim(tagName) {
+          var overlay = document.getElementById('gardenPlantOverlay');
+          var sprout  = document.getElementById('gardenSproutEmoji');
+          var msg     = document.getElementById('gardenPlantMsg');
+          var sub     = document.getElementById('gardenPlantSub');
+          var btn     = document.getElementById('gardenPlantCloseBtn');
+          var scene   = document.getElementById('gardenPlantScene');
+
+          sprout.className = 'sprout-anim-el';
+          msg.className    = 'plant-msg-el';
+          sub.className    = 'plant-sub-el';
+          btn.className    = 'plant-close-el';
+          msg.textContent  = tagName + ' を植えました！';
+          overlay.style.display = 'flex';
+
+          for (var i = 0; i < 8; i++) {
+            var p = document.createElement('div');
+            p.className = 'garden-plant-particle';
+            var angle = (i / 8) * 360;
+            var dist  = 30 + Math.random() * 20;
+            var tx    = Math.cos(angle * Math.PI / 180) * dist;
+            var ty    = -Math.abs(Math.sin(angle * Math.PI / 180) * dist) - 10;
+            p.style.cssText = '--gtx:' + tx + 'px; --gty:' + ty + 'px; left:calc(50% - 3px); bottom:28px;' +
+              'animation: gardenParticleFly 0.5s ease-out ' + (i * 0.04) + 's forwards;';
+            scene.appendChild(p);
+            setTimeout(function(el) { el.remove(); }, 800, p);
+          }
+          setTimeout(function() { sprout.className = 'sprout-anim-el grown'; }, 60);
+          setTimeout(function() {
+            msg.className = 'plant-msg-el visible';
+            sub.className = 'plant-sub-el visible';
+            btn.className = 'plant-close-el visible';
+          }, 100);
         }
 
         function closeModal() { modal.classList.remove('active'); }

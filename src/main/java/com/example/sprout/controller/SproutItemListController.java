@@ -27,12 +27,16 @@ import com.example.sprout.service.SproutItemListService;
 import com.example.sprout.service.SproutNotificationService;
 import com.example.sprout.enums.SproutStage;
 import com.example.sprout.service.SproutTagGardenService;
+import com.example.sprout.service.SproutTagListService;
 
 @Controller
 public class SproutItemListController {
 
   @Autowired
   private SproutItemListService sproutItemListService;
+
+  @Autowired
+  private SproutTagListService sproutTagListService;
 
   @Autowired
   private SproutNotificationService notificationService;
@@ -96,6 +100,7 @@ public class SproutItemListController {
     int currentStreak    = streak != null ? streak.getCurrentStreak() : 0;
     model.addAttribute("currentStreak",       currentStreak);
     model.addAttribute("gardenSlots",         gardenService.findGardenSlots(userId));
+    model.addAttribute("tagList",             sproutTagListService.selectAll());
     model.addAttribute("dailyEarned",         0);
     model.addAttribute("dailyCapped",         false);
     model.addAttribute("mebukiWater",         mainTree != null ? mainTree.getMebukiWater() : 0);
