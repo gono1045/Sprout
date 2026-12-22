@@ -30,14 +30,41 @@
     <style>
       html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; }
 
+      /* ステージ: 花壇画像(1672×941)と同じ縦横比で画面を覆う（cover相当）。植物・クリック領域はこの中に置く */
       #gardenBg {
-        position: fixed; inset: 0; z-index: 0;
-        background-size: cover; background-position: center; background-repeat: no-repeat;
+        position: fixed; left: 50%; top: 50%; z-index: 0;
+        width: max(100vw, 100vh * 1672 / 941);
+        aspect-ratio: 1672 / 941;
+        translate: -50% -50%;
+        background-size: 100% 100%; background-position: center; background-repeat: no-repeat;
       }
 
+      /* 座標はステージ(=花壇画像)に対する%。植物の箱とクリック用ボタンで同じ値を共有する */
+      [data-slot="0"]    { --x: 41.7; --y: 53.2; --w: 9.6;  }
+      [data-slot="1"]    { --x: 50.0; --y: 64.8; --w: 12.0; }
+      [data-slot="2"]    { --x: 66.3; --y: 71.9; --w: 12.0; }
+      [data-slot="3"]    { --x: 83.5; --y: 64.8; --w: 12.0; }
+      [data-slot="4"]    { --x: 89.7; --y: 53.6; --w: 9.6;  }
+      [data-slot="tree"] { --x: 65.9; --y: 48.3; --w: 12.9; }  /* メインツリー画像は未トリムのためstage1基準の仮値 */
+      .garden-pos {
+        position: absolute;
+        left:  calc(var(--x) * 1%);
+        top:   calc(var(--y) * 1%);
+        width: calc(var(--w) * 1%);
+        aspect-ratio: 1;
+        translate: -50% -100%;
+      }
+
+      /* ?calibrate 時のみ: 箱の枠と足元（座標の基準点）を表示 */
+      .garden-calibrate .garden-pos { outline: 1px solid cyan; }
+      .garden-calibrate .garden-pos::after {
+        content: ""; position: absolute; left: 50%; bottom: 0;
+        width: 10px; height: 10px; translate: -50% 50%;
+        border-radius: 50%; background: red; pointer-events: none;
+      }
 
       #gardenPlants {
-        position: fixed; inset: 0; z-index: 2; pointer-events: none;
+        position: absolute; inset: 0; z-index: 2; pointer-events: none;
       }
       #gardenPlants * {
         pointer-events: none;
@@ -352,11 +379,116 @@
       .g4-modal .g4m-btn-submit { background: linear-gradient(135deg,#1B4332,#3E7A52); color:#fff; box-shadow: 0 2px 10px rgba(27,67,50,.25); }
       .g4-modal .g4m-btn-submit:hover { opacity:.9; box-shadow: 0 4px 16px rgba(27,67,50,.32); }
 
+      /* ===== ホーム花壇クリック領域 ===== */
+      .garden-slot-click {
+        display: flex; align-items: center; justify-content: center;
+        border-radius: 50%; border: 2px dashed rgba(255,255,255,0.5);
+        transition: border-color 0.15s, background 0.15s;
+      }
+      .garden-slot-click:hover {
+        border-color: rgba(255,255,255,0.9);
+        background: rgba(255,255,255,0.12);
+      }
+      .garden-slot-click-hint {
+        display: flex; flex-direction: column; align-items: center; gap: 4px;
+        color: rgba(255,255,255,0.75); font-size: 11px; font-weight: 600;
+        pointer-events: none;
+      }
+      .garden-slot-plant-hover img {
+        transition: filter 0.2s ease;
+      }
+      .garden-slot-plant-hover img.plant-highlighted {
+        filter: brightness(1.45) drop-shadow(0 0 10px rgba(255,255,255,0.75));
+      }
+
+      /* ===== ホーム タグ選択モーダル ===== */
+      #homeTagModal {
+        position: fixed; inset: 0; z-index: 100;
+        background: rgba(0,0,0,0.45);
+        align-items: center; justify-content: center;
+      }
+      #homeTagModalBox {
+        background: white; border-radius: 16px; padding: 20px;
+        min-width: 220px; max-width: 280px; width: calc(100% - 2rem);
+        box-shadow: 0 8px 32px rgba(0,0,0,0.22);
+      }
+      #homeTagModalTitle {
+        font-size: 13px; font-weight: 600; color: #5a7a65; margin-bottom: 12px;
+      }
+      .home-tag-option {
+        display: flex; align-items: center; gap: 8px;
+        padding: 8px 10px; border-radius: 8px; cursor: pointer;
+        transition: background 0.1s;
+      }
+      .home-tag-option:hover { background: #f0f5eb; }
+      #homeTagModalCancel {
+        margin-top: 12px; width: 100%; padding: 8px;
+        border: 1px solid rgba(45,74,56,0.2); border-radius: 8px;
+        background: none; color: #5a7a65; font-size: 13px; cursor: pointer;
+      }
+      #homeTagModalCancel:hover { background: #f0f5eb; }
+
+      /* ===== 種まきアニメーション ===== */
+      #homePlantOverlay {
+        position: fixed; inset: 0; z-index: 200;
+        background: rgba(0,0,0,0.5);
+        align-items: center; justify-content: center;
+      }
+      #homePlantCard {
+        background: white; border-radius: 20px; padding: 32px 36px;
+        display: flex; flex-direction: column; align-items: center; gap: 16px;
+        min-width: 220px; text-align: center;
+        box-shadow: 0 8px 40px rgba(0,0,0,0.22);
+        position: relative; overflow: hidden;
+      }
+      #homePlantScene { width: 120px; height: 120px; position: relative; }
+      #homeSoilCircle {
+        width: 80px; height: 32px; background: #8B6347;
+        border-radius: 50%; position: absolute; bottom: 0; left: 50%;
+        transform: translateX(-50%);
+      }
+      #homeSoilCircle::after {
+        content: ''; position: absolute; inset: 0; background: #6B4B2F;
+        border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+      }
+      #homeSproutEmoji {
+        position: absolute; bottom: 24px; left: 50%;
+        transform: translateX(-50%) scaleY(0);
+        transform-origin: bottom center; font-size: 48px;
+        transition: transform 0.5s cubic-bezier(0.34,1.56,0.64,1); line-height: 1;
+      }
+      #homeSproutEmoji.grown { transform: translateX(-50%) scaleY(1); }
+      #homePlantMsg {
+        font-size: 16px; font-weight: 700; color: #1a2e1f;
+        opacity: 0; transition: opacity 0.4s ease 0.4s;
+      }
+      #homePlantMsg.visible { opacity: 1; }
+      #homePlantSub {
+        font-size: 12px; color: #5a7a65;
+        opacity: 0; transition: opacity 0.4s ease 0.6s;
+      }
+      #homePlantSub.visible { opacity: 1; }
+      #homePlantCloseBtn {
+        padding: 8px 28px; border-radius: 999px; border: none;
+        background: #3eaa5a; color: #fff; font-size: 13px; font-weight: 600;
+        cursor: pointer; opacity: 0; transition: opacity 0.3s ease 0.8s;
+      }
+      #homePlantCloseBtn:hover { background: #2d8a4a; }
+      #homePlantCloseBtn.visible { opacity: 1; }
+      @keyframes homeParticleFly {
+        0% { transform: translate(0,0) scale(1); opacity: 0.8; }
+        100% { transform: translate(var(--htx), var(--hty)) scale(0.3); opacity: 0; }
+      }
+      .home-plant-particle {
+        position: absolute; width: 7px; height: 7px; border-radius: 50%;
+        background: #8B6347; opacity: 0; pointer-events: none;
+      }
+
       /* ===== 植物スウェイアニメーション ===== */
       /* 下層（静止）用 */
       .plant-base {
         position: absolute; inset: 0;
-        width: 100%; height: 100%; object-fit: contain;
+        width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%;
         background-size: contain; background-repeat: no-repeat; background-position: center bottom;
         pointer-events: none;
       }
@@ -484,7 +616,7 @@
     <!-- ================================================================
          Layer 0: 背景画像（昼夜切り替え）
          ================================================================ -->
-    <div id="gardenBg"></div>
+    <div id="gardenBg">
 
     <!-- ================================================================
          Layer 1: SVG エネルギーライン（鳴動）
@@ -498,7 +630,7 @@
     <div id="gardenPlants">
       <!-- メインツリー（Lv1以外で表示） -->
       <th:block th:if="${mainTreeLv != null and mainTreeLv >= 1}">
-        <div id="mainTreeContainer" th:style="'position:absolute; left:66.5%; top:41%; transform:translateX(-50%) translateY(' + (${mainTreeLv} le 10 ? '-65' : '-87') + '%); width:215px; height:215px;'">
+        <div id="mainTreeContainer" class="garden-pos" data-slot="tree">
           <div class="plant-base" th:style="'background-image: url(' + ${mainTreeStageImgSrc} + ');'"></div>
           <div th:if="${mainTreeLv == 2}"
                class="leaf-sway-rotate"
@@ -513,7 +645,7 @@
       <th:block th:each="slot,st : ${gardenSlots}">
         <th:block th:if="${slot.tagId != null}">
           <!-- スロット0: 水路左 -->
-          <div th:if="${st.index == 0}" style="position:absolute; left:41.4%; top:52.1%; transform:translateX(-50%) translateY(-65%); width:160px; height:160px;">
+          <div id="gardenPlantSlot0" th:if="${st.index == 0}" class="garden-slot-plant-hover garden-pos" data-slot="0">
             <img th:src="${slot.plantImgPath}" alt="plant"
                  onerror="this.src='/img/plant_default.png'" class="plant-base">
             <img th:if="${slot.lv == 2}" th:src="${slot.plantImgPath}" alt=""
@@ -524,7 +656,7 @@
                  class="leaf-sway-slide" style="animation-delay:-0.5s;">
           </div>
           <!-- スロット1: 前景左 -->
-          <div th:if="${st.index == 1}" style="position:absolute; left:49.9%; top:64.4%; transform:translateX(-50%) translateY(-79%); width:200px; height:200px;">
+          <div id="gardenPlantSlot1" th:if="${st.index == 1}" class="garden-slot-plant-hover garden-pos" data-slot="1">
             <img th:src="${slot.plantImgPath}" alt="plant"
                  onerror="this.src='/img/plant_default.png'" class="plant-base">
             <img th:if="${slot.lv == 2}" th:src="${slot.plantImgPath}" alt=""
@@ -535,7 +667,7 @@
                  class="leaf-sway-slide" style="animation-delay:-1.0s;">
           </div>
           <!-- スロット2: 前景右 -->
-          <div th:if="${st.index == 2}" style="position:absolute; left:66.2%; top:73.5%; transform:translateX(-50%) translateY(-79%); width:200px; height:200px;">
+          <div id="gardenPlantSlot2" th:if="${st.index == 2}" class="garden-slot-plant-hover garden-pos" data-slot="2">
             <img th:src="${slot.plantImgPath}" alt="plant"
                  onerror="this.src='/img/plant_default.png'" class="plant-base">
             <img th:if="${slot.lv == 2}" th:src="${slot.plantImgPath}" alt=""
@@ -546,7 +678,7 @@
                  class="leaf-sway-slide" style="animation-delay:-1.5s;">
           </div>
           <!-- スロット3: 右下 -->
-          <div th:if="${st.index == 3}" style="position:absolute; left:83.6%; top:64.7%; transform:translateX(-50%) translateY(-79%); width:200px; height:200px;">
+          <div id="gardenPlantSlot3" th:if="${st.index == 3}" class="garden-slot-plant-hover garden-pos" data-slot="3">
             <img th:src="${slot.plantImgPath}" alt="plant"
                  onerror="this.src='/img/plant_default.png'" class="plant-base">
             <img th:if="${slot.lv == 2}" th:src="${slot.plantImgPath}" alt=""
@@ -557,7 +689,7 @@
                  class="leaf-sway-slide" style="animation-delay:-2.0s;">
           </div>
           <!-- スロット4: 水路右 -->
-          <div th:if="${st.index == 4}" style="position:absolute; left:89.7%; top:52.1%; transform:translateX(-50%) translateY(-65%); width:160px; height:160px;">
+          <div id="gardenPlantSlot4" th:if="${st.index == 4}" class="garden-slot-plant-hover garden-pos" data-slot="4">
             <img th:src="${slot.plantImgPath}" alt="plant"
                  onerror="this.src='/img/plant_default.png'" class="plant-base">
             <img th:if="${slot.lv == 2}" th:src="${slot.plantImgPath}" alt=""
@@ -569,6 +701,72 @@
           </div>
         </th:block>
       </th:block>
+    </div>
+
+    <!-- ================================================================
+         Layer 2-B: 空スロットのクリック領域
+         ================================================================ -->
+    <div id="gardenSlotClicks" style="position:absolute;inset:0;z-index:3;pointer-events:none;">
+      <th:block th:each="slot,st : ${gardenSlots}">
+        <button th:if="${st.index == 0}"
+                class="garden-slot-click garden-pos" th:data-slot-no="${slot.slotNo}" data-slot-index="0" data-slot="0"
+                style="pointer-events:auto; background:none; border:none;"
+                onclick="openHomeTagModal(this)"
+                onmouseenter="highlightSlotPlant(this)" onmouseleave="dimSlotPlant(this)">        </button>
+        <button th:if="${st.index == 1}"
+                class="garden-slot-click garden-pos" th:data-slot-no="${slot.slotNo}" data-slot-index="1" data-slot="1"
+                style="pointer-events:auto; background:none; border:none;"
+                onclick="openHomeTagModal(this)"
+                onmouseenter="highlightSlotPlant(this)" onmouseleave="dimSlotPlant(this)">        </button>
+        <button th:if="${st.index == 2}"
+                class="garden-slot-click garden-pos" th:data-slot-no="${slot.slotNo}" data-slot-index="2" data-slot="2"
+                style="pointer-events:auto; background:none; border:none;"
+                onclick="openHomeTagModal(this)"
+                onmouseenter="highlightSlotPlant(this)" onmouseleave="dimSlotPlant(this)">        </button>
+        <button th:if="${st.index == 3}"
+                class="garden-slot-click garden-pos" th:data-slot-no="${slot.slotNo}" data-slot-index="3" data-slot="3"
+                style="pointer-events:auto; background:none; border:none;"
+                onclick="openHomeTagModal(this)"
+                onmouseenter="highlightSlotPlant(this)" onmouseleave="dimSlotPlant(this)">        </button>
+        <button th:if="${st.index == 4}"
+                class="garden-slot-click garden-pos" th:data-slot-no="${slot.slotNo}" data-slot-index="4" data-slot="4"
+                style="pointer-events:auto; background:none; border:none;"
+                onclick="openHomeTagModal(this)"
+                onmouseenter="highlightSlotPlant(this)" onmouseleave="dimSlotPlant(this)">        </button>
+      </th:block>
+    </div>
+    </div><!-- /#gardenBg（ステージ） -->
+
+    <!-- ================================================================
+         タグ選択モーダル（ホーム）
+         ================================================================ -->
+    <div id="homeTagModal" style="display:none; align-items:center; justify-content:center;">
+      <div id="homeTagModalBox">
+        <div id="homeTagModalTitle">スロット <span id="homeTagModalSlotNo"></span> のタグ</div>
+        <div id="homeTagRemoveWrap" style="display:none; margin-bottom:8px;">
+          <button id="homeTagRemoveBtn" onclick="removeHomeTag()"
+                  style="width:100%;padding:8px;border:1px solid #e57373;border-radius:8px;background:none;color:#e57373;font-size:13px;cursor:pointer;">
+            このスロットのタグを解除する
+          </button>
+        </div>
+        <div id="homeTagOptionList"></div>
+        <button id="homeTagModalCancel" onclick="closeHomeTagModal()">キャンセル</button>
+      </div>
+    </div>
+
+    <!-- ================================================================
+         種まきアニメーション（ホーム）
+         ================================================================ -->
+    <div id="homePlantOverlay" style="display:none; align-items:center; justify-content:center;">
+      <div id="homePlantCard">
+        <div id="homePlantScene">
+          <div id="homeSoilCircle"></div>
+          <div id="homeSproutEmoji">🌱</div>
+        </div>
+        <div id="homePlantMsg"></div>
+        <div id="homePlantSub">これからしっかり育てよう！</div>
+        <button id="homePlantCloseBtn" onclick="closeHomePlantAnim()">閉じる</button>
+      </div>
     </div>
 
     <!-- ================================================================
@@ -1090,6 +1288,165 @@
 
       </div>
     </div>
+
+    <!-- ホーム花壇タグ設定データ -->
+    <script th:inline="javascript">
+      var HOME_GARDEN_TAGS = /*[[${tagList}]]*/ [];
+      var HOME_GARDEN_SLOTS = /*[[${gardenSlots}]]*/ [];
+    </script>
+    <script>
+      var _homeCurrentSlotNo = null;
+      var _homePendingReload = false;
+
+      function escHtmlHome(s) {
+        return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+      }
+
+      function getCsrfHome() {
+        var meta = document.querySelector('meta[name="_csrf"]');
+        return meta ? meta.getAttribute('content') : '';
+      }
+
+      function highlightSlotPlant(btn) {
+        var container = document.getElementById('gardenPlantSlot' + btn.dataset.slotIndex);
+        if (!container) return;
+        container.querySelectorAll('img').forEach(function(img) {
+          img.classList.add('plant-highlighted');
+        });
+      }
+      function dimSlotPlant(btn) {
+        var container = document.getElementById('gardenPlantSlot' + btn.dataset.slotIndex);
+        if (!container) return;
+        container.querySelectorAll('img').forEach(function(img) {
+          img.classList.remove('plant-highlighted');
+        });
+      }
+
+      function openHomeTagModal(btn) {
+        _homeCurrentSlotNo = parseInt(btn.dataset.slotNo, 10);
+        document.getElementById('homeTagModalSlotNo').textContent = _homeCurrentSlotNo;
+
+        var currentSlot = (HOME_GARDEN_SLOTS || []).find(function(s) { return s.slotNo === _homeCurrentSlotNo; });
+        var currentTagId = currentSlot && currentSlot.tagId != null ? String(currentSlot.tagId) : null;
+
+        // 解除ボタンの表示制御
+        var removeWrap = document.getElementById('homeTagRemoveWrap');
+        removeWrap.style.display = currentTagId ? 'block' : 'none';
+
+        // 他スロットに割り当て済みのタグIDを収集
+        var assignedTagIds = (HOME_GARDEN_SLOTS || [])
+          .filter(function(s) { return s.tagId != null && s.slotNo !== _homeCurrentSlotNo; })
+          .map(function(s) { return String(s.tagId); });
+
+        var list = document.getElementById('homeTagOptionList');
+        list.innerHTML = '';
+        (HOME_GARDEN_TAGS || []).forEach(function(tag) {
+          if (String(tag.tagId) === currentTagId) return;         // 現在のタグはスキップ
+          if (assignedTagIds.indexOf(String(tag.tagId)) !== -1) return; // 他スロット割当済みはスキップ
+          var div = document.createElement('div');
+          div.className = 'home-tag-option';
+          div.innerHTML =
+            '<span class="tag-chip ' + escHtmlHome(tag.tagColor || '') + '" ' +
+              'style="padding:3px 10px;border-radius:9999px;color:#fff;font-size:12px;font-weight:500;">' +
+              escHtmlHome(tag.tagName) +
+            '</span>' +
+            '<span style="font-size:0.75rem;margin-left:auto;color:#9ca3af;">Lv' + tag.lv + '</span>';
+          div.addEventListener('click', (function(t) { return function() { assignHomeTag(t); }; })(tag));
+          list.appendChild(div);
+        });
+        if (!list.children.length) {
+          list.innerHTML = '<div style="font-size:12px;color:#9ca3af;padding:8px 0;">利用可能なタグがありません</div>';
+        }
+        document.getElementById('homeTagModal').style.display = 'flex';
+      }
+
+      function closeHomeTagModal() {
+        document.getElementById('homeTagModal').style.display = 'none';
+      }
+
+      function removeHomeTag() {
+        closeHomeTagModal();
+        fetch('/garden/slot/' + _homeCurrentSlotNo, {
+          method: 'DELETE',
+          headers: { 'X-CSRF-TOKEN': getCsrfHome() }
+        }).then(function(r) {
+          if (r.ok) {
+            location.reload();
+          } else {
+            r.text().then(function(t) {
+              sprout.message.toast({ message: 'タグの解除に失敗しました (HTTP ' + r.status + ')', type: 'error' });
+              console.error('[removeHomeTag] error', r.status, t);
+            });
+          }
+        }).catch(function(e) {
+          sprout.message.toast({ message: 'ネットワークエラーが発生しました', type: 'error' });
+          console.error('[removeHomeTag] fetch error', e);
+        });
+      }
+
+      function assignHomeTag(tag) {
+        closeHomeTagModal();
+        fetch('/garden/slot/' + _homeCurrentSlotNo + '/assign', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': getCsrfHome() },
+          body: JSON.stringify({ tagId: tag.tagId })
+        }).then(function(r) {
+          if (r.ok) {
+            showHomePlantAnim(tag);
+          } else {
+            r.text().then(function(t) {
+              sprout.message.toast({ message: 'タグの設定に失敗しました (HTTP ' + r.status + ')', type: 'error' });
+              console.error('[assignHomeTag] error', r.status, t);
+            });
+          }
+        }).catch(function(e) {
+          sprout.message.toast({ message: 'ネットワークエラーが発生しました', type: 'error' });
+          console.error('[assignHomeTag] fetch error', e);
+        });
+      }
+
+      function showHomePlantAnim(tag) {
+        _homePendingReload = true;
+        var overlay = document.getElementById('homePlantOverlay');
+        var sprout  = document.getElementById('homeSproutEmoji');
+        var msg     = document.getElementById('homePlantMsg');
+        var sub     = document.getElementById('homePlantSub');
+        var btn     = document.getElementById('homePlantCloseBtn');
+        var scene   = document.getElementById('homePlantScene');
+
+        sprout.className = '';
+        msg.className = '';
+        sub.className = '';
+        btn.className = '';
+        msg.textContent = tag.tagName + ' を植えました！';
+        overlay.style.display = 'flex';
+
+        for (var i = 0; i < 8; i++) {
+          var p = document.createElement('div');
+          p.className = 'home-plant-particle';
+          var angle = (i / 8) * 360;
+          var dist  = 30 + Math.random() * 20;
+          var tx    = Math.cos(angle * Math.PI / 180) * dist;
+          var ty    = -Math.abs(Math.sin(angle * Math.PI / 180) * dist) - 10;
+          p.style.cssText = '--htx:' + tx + 'px; --hty:' + ty + 'px; left:calc(50% - 3px); bottom:28px;' +
+            'animation: homeParticleFly 0.5s ease-out ' + (i * 0.04) + 's forwards;';
+          scene.appendChild(p);
+          setTimeout(function(el) { el.remove(); }, 800, p);
+        }
+
+        setTimeout(function() { sprout.className = 'grown'; }, 60);
+        setTimeout(function() {
+          msg.className = 'visible';
+          sub.className = 'visible';
+          btn.className = 'visible';
+        }, 100);
+      }
+
+      function closeHomePlantAnim() {
+        document.getElementById('homePlantOverlay').style.display = 'none';
+        if (_homePendingReload) { location.reload(); }
+      }
+    </script>
 
     <!-- ================================================================
          Garden インラインスクリプト
@@ -1625,6 +1982,7 @@
       function initCalibrate() {
         var container = document.getElementById('gardenBg');
         if (!container) return;
+        document.body.classList.add('garden-calibrate');
 
         // ログパネル
         var log = document.createElement('div');
@@ -1637,6 +1995,7 @@
         container.style.cursor = 'crosshair';
 
         container.addEventListener('click', function(e) {
+          e.stopPropagation(); e.preventDefault();
           var rect = container.getBoundingClientRect();
           var leftPct = ((e.clientX - rect.left) / rect.width * 100).toFixed(1);
           var topPct  = ((e.clientY - rect.top)  / rect.height * 100).toFixed(1);
