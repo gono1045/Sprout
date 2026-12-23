@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja" class="text-[80%]">
+  <head>
+    <meta charset="UTF-8" />
+    <title>タグ一覧 - Sprout</title>
+    <!-- テーマ初期適用（FOUC防止） -->
+    <script>
+      (function () {
+        var t = localStorage.getItem('sprout-theme') || 'light';
+        document.documentElement.classList.toggle('dark', t === 'dark');
+        document.documentElement.setAttribute('data-theme', t);
+      })();
+    </script>
+    <style>
+      /* 庭園共通カラー変数（ライト/ダーク共通 — 両セクションは常に薄黄緑・深緑） */
+      :root, :root.dark {
+        --garden-bg:          #f8f5ec;
+        --garden-bg-head:     #eef2e8;
+        --garden-border:      #2d4a38;
+        --garden-border-soft: rgba(45, 74, 56, 0.22);
+        --garden-text:        #2d4a38;
+        --garden-hover:       rgba(45, 74, 56, 0.06);
+        --garden-title:       #2d4a38;
+        --garden-muted:       rgba(45, 74, 56, 0.38);
+      }
+      /* セクション共通（マイガーデン・テーブル両方） */
+      .garden-section {
+        background: linear-gradient(180deg, #f8f5ec 0%, #eef2e8 100%);
+        border: 1.5px solid var(--garden-border);
+      }
+      /* テーブル */
+      .garden-table { background: var(--garden-bg); border: 1.5px solid var(--garden-border); }
+      .garden-table thead tr { background: var(--garden-bg-head); border-bottom: 1.5px solid var(--garden-border); }
+      .garden-table thead th { color: var(--garden-text); }
+      .garden-table tbody tr { border-bottom: 1px solid var(--garden-border-soft); background: var(--garden-bg); }
+      .garden-table tbody tr:last-child { border-bottom: none; }
+      .garden-table tbody tr:hover { background: var(--garden-hover); }
+      .garden-table tbody td { color: var(--garden-text); }
+      /* セクションタイトル */
+      .garden-section-title {
+        font-size: 1rem;
+        font-weight: 700;
+        color: var(--garden-title);
+        margin-bottom: 0.75rem;
+        margin-top: 0.25rem;
+      }
+      :root.dark .garden-section-title { color: #86efac; }
+      /* スロットクリック */
+      .garden-slot { cursor: pointer; transition: background 0.15s, border-color 0.15s; }
+      .garden-slot:hover { background: var(--garden-hover); border-color: var(--garden-border); }
+      /* タグ選択モーダル */
+      #tagSelectModal {
+        display: none; position: fixed; inset: 0; z-index: 200;
+        background: rgba(0,0,0,0.45); align-items: center; justify-content: center;
+      }
+      #tagSelectModal.active { display: flex; }
+      #tagSelectModalBox {
+        background: var(--garden-bg); border: 1.5px solid var(--garden-border);
+        border-radius: 1rem; padding: 1.5rem; min-width: 320px; max-width: 480px; width: 90%;
+        max-height: 80vh; overflow-y: auto;
+      }
+      .tag-option {
+        display: flex; align-items: center; gap: 0.75rem;
+        padding: 0.6rem 0.75rem; border-radius: 0.5rem; cursor: pointer;
+        border: 1px solid transparent; transition: background 0.1s;
+        color: var(--garden-text);
+      }
+      .tag-option:hover { background: var(--garden-hover); border-color: var(--garden-border-soft); }
+    </style>
+    <style>
+      /* 種まきアニメーション（ガーデン画面） */
+      #gardenPlantOverlay {
+        position: fixed; inset: 0; z-index: 200;
+        background: rgba(0,0,0,0.5);
+        align-items: center; justify-content: center;
+      }
+      #gardenPlantCard {
+        background: white; border-radius: 20px; padding: 32px 36px;
+        display: flex; flex-direction: column; align-items: center; gap: 16px;
+        min-width: 220px; text-align: center;
+        box-shadow: 0 8px 40px rgba(0,0,0,0.22); position: relative;
+      }
+      #gardenPlantScene { width: 120px; height: 120px; position: relative; }
+      #gardenSoilCircle {
+        width: 80px; height: 32px; background: #8B6347;
+        border-radius: 50%; position: absolute; bottom: 0; left: 50%;
+        transform: translateX(-50%);
+      }
+      #gardenSoilCircle::after {
+        content: ''; position: absolute; inset: 0; background: #6B4B2F;
+        border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+      }
+      .sprout-anim-el {
+        position: absolute; bottom: 24px; left: 50%;
+        transform: translateX(-50%) scaleY(0);
+        transform-origin: bottom center; font-size: 48px;
+        transition: transform 0.5s cubic-bezier(0.34,1.56,0.64,1); line-height: 1;
+      }
+      .sprout-anim-el.grown { transform: translateX(-50%) scaleY(1); }
+      .plant-msg-el { font-size: 16px; font-weight: 700; color: #1a2e1f; opacity: 0; transition: opacity 0.4s ease 0.4s; }
+      .plant-msg-el.visible { opacity: 1; }
+      .plant-sub-el { font-size: 12px; color: #5a7a65; opacity: 0; transition: opacity 0.4s ease 0.6s; }
+      .plant-sub-el.visible { opacity: 1; }
+      .plant-close-el {
+        padding: 8px 28px; border-radius: 999px; border: none;
+        background: #3eaa5a; color: #fff; font-size: 13px; font-weight: 600;
+        cursor: pointer; opacity: 0; transition: opacity 0.3s ease 0.8s;
+      }
+      .plant-close-el:hover { background: #2d8a4a; }
+      .plant-close-el.visible { opacity: 1; }
+      .garden-plant-particle {
+        position: absolute; width: 7px; height: 7px; border-radius: 50%;
+        background: #8B6347; opacity: 0; pointer-events: none;
+      }
+      @keyframes gardenParticleFly {
+        0% { transform: translate(0,0) scale(1); opacity: 0.8; }
+        100% { transform: translate(var(--gtx), var(--gty)) scale(0.3); opacity: 0; }
+      }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Merienda&family=Merriweather:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/output.css}">
+    <link rel="icon" type="image/png" th:href="@{/img/favicon.ico}">
+    <script src="https://unpkg.com/lucide@latest" defer></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js" defer></script>
+    <script th:src="@{/js/sprout-util.js}" defer></script>
+  </head>
+  <body class="font-body min-h-screen"
+        style="background-color: var(--paper); color: var(--text-primary);">
+    <!-- 種まきアニメーションオーバーレイ -->
+    <div id="gardenPlantOverlay" style="display:none; align-items:center; justify-content:center;">
+      <div id="gardenPlantCard">
+        <div id="gardenPlantScene">
+          <div id="gardenSoilCircle"></div>
+          <div id="gardenSproutEmoji" class="sprout-anim-el">🌱</div>
+        </div>
+        <div id="gardenPlantMsg" class="plant-msg-el"></div>
+        <div id="gardenPlantSub" class="plant-sub-el">これからしっかり育てよう！</div>
+        <button id="gardenPlantCloseBtn" class="plant-close-el"
+                onclick="document.getElementById('gardenPlantOverlay').style.display='none'; location.reload();">
+          閉じる
+        </button>
+      </div>
+    </div>
+
+    <div id="gardenRoot">
+      <!-- ヘッダー -->
+      <header class="header sticky top-0 z-50 h-20 border-b bg-[var(--paper)]">
+        <div class="header-inner h-full max-w-12xl mx-auto px-8 flex items-center justify-between">
+          <a class="text-4xl font-bold sprout-logo-text" style="font-family: 'Merriweather', serif;" href="/">Sprout</a>
+          <nav class="header-nav items-center gap-3 flex">
+            <!-- ホームリンク -->
+            <a th:href="@{/}"
+               class="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold
+                      border border-[var(--line)] dark:border-gray-600
+                      bg-white/70 dark:bg-gray-700/60
+                      text-[var(--text-secondary)] hover:text-[var(--text-primary)]
+                      hover:bg-gray-50 dark:hover:bg-gray-600
+                      shadow-sm transition-colors duration-150"
+               title="ホーム">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                <polyline points="9 22 9 12 15 12 15 22"/>
+              </svg>
+              ホーム
+            </a>
+            <!-- タスク一覧リンク -->
+            <a th:href="@{/tasks}"
+               class="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold
+                      border border-[var(--line)] dark:border-gray-600
+                      bg-white/70 dark:bg-gray-700/60
+                      text-[var(--text-secondary)] hover:text-[var(--text-primary)]
+                      hover:bg-gray-50 dark:hover:bg-gray-600
+                      shadow-sm transition-colors duration-150"
+               title="タスク一覧">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/>
+                <line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
+              </svg>
+              タスク一覧
+            </a>
+            <!-- 知識の実リンク -->
+            <a th:href="@{/knowledge}"
+               class="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold
+                      border border-[var(--line)] dark:border-gray-600
+                      bg-white/70 dark:bg-gray-700/60
+                      text-[var(--text-secondary)] hover:text-[var(--text-primary)]
+                      hover:bg-gray-50 dark:hover:bg-gray-600
+                      shadow-sm transition-colors duration-150"
+               title="知識の実">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20c-4.4 0-8-3.6-8-8 0-3.5 2-6.5 5-7.7"/>
+                <path d="M12 20c4.4 0 8-3.6 8-8 0-3.5-2-6.5-5-7.7"/>
+                <path d="M12 4 C12 4 13.5 2 16 2"/>
+                <path d="M9 7 C10 5.5 11.5 4.5 12 4"/>
+              </svg>
+              知識の実
+            </a>
+            <!-- ダークモード切替ボタン -->
+            <button class="btn-icon p-1 cursor-pointer" id="themeToggle" type="button" aria-label="テーマ切替">
+              <!-- JSで moon/sun アイコンに置き換え -->
+            </button>
+            <div class="avatar-wrap relative">
+              <button id="userMenuButton" class="avatar w-9 h-9 rounded-full bg-green-700 text-white font-bold
+                  flex items-center justify-center cursor-pointer"
+                  th:text="${#strings.substring(loginId, 0, 1)}">U</button>
+              <div id="userMenuDropdown" class="header-dropdown hidden absolute right-0 top-11 min-w-[170px]
+                  rounded-lg shadow-lg py-2 bg-white border border-gray-100">
+                <span class="dropdown-username block px-4 py-2 text-xs text-gray-400 border-b border-gray-100" th:text="${loginId}">user</span>
+                <a th:href="@{/account/profile}"
+                   class="dropdown-item flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+                  プロフィール
+                </a>
+                <a th:href="@{/account/password}"
+                   class="dropdown-item flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                  パスワード変更
+                </a>
+                <a th:href="@{/account/settings}"
+                   class="dropdown-item flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                  アカウント設定
+                </a>
+                <div class="border-t border-gray-100 my-1"></div>
+                <form th:action="@{/logout}" method="post">
+                  <button type="submit" class="dropdown-item flex items-center gap-2 w-full text-left px-4 py-2 text-sm hover:bg-gray-50 text-gray-500">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                    ログアウト
+                  </button>
+                </form>
+              </div>
+            </div>
+          </nav>
+        </div>
+      </header>
+
+      <main class="px-8 py-6 max-w-5xl mx-auto">
+
+        <!-- マイガーデン（ヒーローセクション形式） -->
+        <p class="garden-section-title">マイガーデン</p>
+        <section class="mb-8 rounded-2xl overflow-hidden shadow-sm garden-section">
+          <div class="px-6 py-5">
+            <div class="grid gap-2.5" style="grid-template-columns: repeat(5, 1fr);">
+              <div th:each="slot : ${gardenSlots}"
+                   class="garden-slot flex flex-col items-center justify-between rounded-xl p-2 text-center border border-dashed"
+                   style="min-height: 180px; border-color: var(--garden-border-soft);"
+                   th:attr="data-slot-no=${slot.slotNo}, data-tag-id=${slot.tagId}">
+
+                <!-- 未割り当て -->
+                <div th:if="${slot.tagId == null}"
+                     class="flex-1 flex flex-col items-center justify-center gap-1.5 py-4 w-full">
+                  <span class="text-3xl leading-none" style="color: var(--garden-muted);">+</span>
+                  <span class="text-xs" style="color: var(--garden-muted);">スロット <span th:text="${slot.slotNo}">1</span></span>
+                  <span class="text-xs" style="color: var(--garden-muted);">タップして設定</span>
+                </div>
+
+                <!-- 割り当て済み -->
+                <div th:unless="${slot.tagId == null}"
+                     class="flex-1 flex flex-col items-center justify-center gap-1 py-2 w-full">
+                  <img th:src="${slot.plantImgPath}" alt="" class="w-14 h-14 object-contain" style="image-rendering:pixelated;">
+                  <span class="text-xs font-semibold truncate max-w-full px-1" style="color: var(--garden-text);" th:text="${slot.tagName}">タグ名</span>
+                  <span class="text-xs" style="color: var(--garden-muted);">Lv <span th:text="${slot.lv}">1</span> / <span th:text="${slot.stageName}">種</span></span>
+                  <!-- EXPバー -->
+                  <div class="w-full px-1 mt-1">
+                    <div class="rounded-full overflow-hidden" style="height:4px; background: var(--garden-border-soft);">
+                      <div class="h-full rounded-full" style="background: var(--garden-border);"
+                           th:style="'width:' + ${slot.expPct} + '%'"></div>
+                    </div>
+                  </div>
+                  <span class="text-xs mt-0.5" style="color: var(--garden-muted); font-size:0.65rem;">クリックで変更</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- タグ一覧（テーブル） -->
+        <section>
+          <p class="garden-section-title" style="margin-top: 1rem; margin-bottom: 1rem;">タグ一覧</p>
+
+          <!-- タグなし -->
+          <div th:if="${#lists.isEmpty(tagList)}"
+               class="rounded-2xl border border-dashed border-gray-300 dark:border-gray-600 p-8 text-center text-gray-400 dark:text-gray-500 text-sm">
+            タグがまだ登録されていません。ホーム画面のタスクからタグを作成してください。
+          </div>
+
+          <!-- テーブル -->
+          <div th:unless="${#lists.isEmpty(tagList)}"
+               class="garden-table rounded-2xl shadow-sm overflow-hidden">
+            <table class="w-full" style="font-size: 0.95rem;">
+              <thead>
+                <tr>
+                  <th class="text-center px-5 py-3 font-semibold w-auto">タグ名</th>
+                  <th class="text-center px-4 py-3 font-semibold w-20">Lv</th>
+                  <th class="text-center px-4 py-3 font-semibold w-24">ステージ</th>
+                  <th class="text-center px-4 py-3 font-semibold w-52">EXP</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr th:each="tag : ${tagList}" class="transition-colors">
+                  <!-- タグ名 -->
+                  <td class="px-5 py-3">
+                    <div class="flex items-center justify-center gap-2">
+                      <span class="inline-block w-3 h-3 rounded-full flex-none"
+                            th:style="'background-color:' + ${tag.tagColor ?: '#9ca3af'}"></span>
+                      <span class="font-medium" th:text="${tag.tagName}">タグ名</span>
+                    </div>
+                  </td>
+                  <!-- Lv -->
+                  <td class="px-4 py-3 text-center">
+                    <span class="font-bold" style="color: var(--garden-text);" th:text="${tag.lv}">1</span>
+                  </td>
+                  <!-- ステージ -->
+                  <td class="px-4 py-3 text-center">
+                    <span class="inline-block px-2 py-0.5 rounded-full text-xs font-semibold"
+                          style="color: var(--garden-text); background: var(--garden-border-soft);"
+                          th:text="${tag.stageName}">種</span>
+                  </td>
+                  <!-- EXPバー -->
+                  <td class="px-4 py-3">
+                    <div class="flex items-center gap-2">
+                      <div class="flex-1 rounded-full overflow-hidden" style="height:8px; background: var(--garden-border-soft);">
+                        <div class="h-full rounded-full" style="width:0%; background: var(--garden-border);"></div>
+                      </div>
+                      <span class="text-xs whitespace-nowrap flex-none" style="color: var(--garden-text);"
+                            th:text="${tag.exp} + ' EXP'">0 EXP</span>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+    <!-- タグ選択モーダル -->
+    <div id="tagSelectModal">
+      <div id="tagSelectModalBox">
+        <div class="flex items-center justify-between mb-3">
+          <span class="font-bold text-sm" style="color: var(--garden-text);">スロット <span id="modalSlotNo">1</span> にタグを設定</span>
+          <button id="tagSelectModalClose" type="button"
+                  class="text-sm px-2 py-1 rounded" style="color: var(--garden-muted);">✕</button>
+        </div>
+        <!-- 解除ボタン（割り当て済みのみ表示） -->
+        <div id="slotRemoveWrap" class="mb-2 hidden">
+          <button id="slotRemoveBtn" type="button"
+                  class="w-full text-xs py-1.5 rounded-lg border"
+                  style="border-color: #e57373; color: #e57373; background: transparent;">
+            このスロットのタグを解除する
+          </button>
+        </div>
+        <div id="tagOptionList" class="flex flex-col gap-1">
+          <!-- JSで動的生成 -->
+        </div>
+      </div>
+    </div>
+
+    <!-- タグ一覧をJSに渡す -->
+    <script th:inline="javascript">
+      /*<![CDATA[*/
+      var GARDEN_TAGS = /*[[${tagList}]]*/ [];
+      /*]]>*/
+    </script>
+
+    <script>
+      document.addEventListener('DOMContentLoaded', function () {
+        // Lucideアイコン初期化
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+
+        // ---- ガーデンスロット操作 ----
+        var modal        = document.getElementById('tagSelectModal');
+        var modalSlotNo  = document.getElementById('modalSlotNo');
+        var tagOptionList = document.getElementById('tagOptionList');
+        var removeWrap   = document.getElementById('slotRemoveWrap');
+        var removeBtn    = document.getElementById('slotRemoveBtn');
+        var currentSlot  = null;
+
+        document.querySelectorAll('.garden-slot').forEach(function (el) {
+          el.addEventListener('click', function () {
+            currentSlot = { slotNo: +el.dataset.slotNo, tagId: el.dataset.tagId || null };
+            modalSlotNo.textContent = currentSlot.slotNo;
+
+            // 解除ボタン表示
+            if (currentSlot.tagId) {
+              removeWrap.classList.remove('hidden');
+            } else {
+              removeWrap.classList.add('hidden');
+            }
+
+            // 他スロットに割り当て済みのタグIDを収集
+            var assignedTagIds = [];
+            document.querySelectorAll('.garden-slot').forEach(function (s) {
+              var tid = s.dataset.tagId;
+              if (tid && tid !== 'null' && String(tid) !== String(currentSlot.tagId)) {
+                assignedTagIds.push(String(tid));
+              }
+            });
+
+            // タグ選択肢を生成（現在スロット割当済み・他スロット割当済みはスキップ）
+            tagOptionList.innerHTML = '';
+            (GARDEN_TAGS || []).forEach(function (tag) {
+              if (String(tag.tagId) === String(currentSlot.tagId)) return;
+              if (assignedTagIds.indexOf(String(tag.tagId)) !== -1) return;
+              var div = document.createElement('div');
+              div.className = 'tag-option';
+              div.innerHTML =
+                '<span class="tag-chip ' + escHtml(tag.tagColor || '') + '" ' +
+                  'style="padding:3px 10px;border-radius:9999px;color:#fff;font-size:12px;font-weight:500;">' +
+                  escHtml(tag.tagName) +
+                '</span>' +
+                '<span style="font-size:0.75rem;margin-left:auto;color:var(--garden-muted)">Lv' + tag.lv + '</span>';
+              div.addEventListener('click', (function(t) { return function () {
+                assignTag(currentSlot.slotNo, t.tagId, t.tagName);
+              }; })(tag));
+              tagOptionList.appendChild(div);
+            });
+
+            modal.classList.add('active');
+          });
+        });
+
+        document.getElementById('tagSelectModalClose').addEventListener('click', closeModal);
+        modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
+
+        removeBtn.addEventListener('click', function () {
+          if (!currentSlot) return;
+          fetch('/garden/slot/' + currentSlot.slotNo, { method: 'DELETE', headers: {'X-CSRF-TOKEN': getCsrf()} })
+            .then(function (r) { if (r.ok) location.reload(); });
+        });
+
+        function assignTag(slotNo, tagId, tagName) {
+          fetch('/garden/slot/' + slotNo + '/assign', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': getCsrf() },
+            body: JSON.stringify({ tagId: tagId })
+          }).then(function (r) {
+            if (r.ok) {
+              closeModal();
+              showGardenPlantAnim(tagName || 'タグ');
+            }
+          });
+        }
+
+        function showGardenPlantAnim(tagName) {
+          var overlay = document.getElementById('gardenPlantOverlay');
+          var sprout  = document.getElementById('gardenSproutEmoji');
+          var msg     = document.getElementById('gardenPlantMsg');
+          var sub     = document.getElementById('gardenPlantSub');
+          var btn     = document.getElementById('gardenPlantCloseBtn');
+          var scene   = document.getElementById('gardenPlantScene');
+
+          sprout.className = 'sprout-anim-el';
+          msg.className    = 'plant-msg-el';
+          sub.className    = 'plant-sub-el';
+          btn.className    = 'plant-close-el';
+          msg.textContent  = tagName + ' を植えました！';
+          overlay.style.display = 'flex';
+
+          for (var i = 0; i < 8; i++) {
+            var p = document.createElement('div');
+            p.className = 'garden-plant-particle';
+            var angle = (i / 8) * 360;
+            var dist  = 30 + Math.random() * 20;
+            var tx    = Math.cos(angle * Math.PI / 180) * dist;
+            var ty    = -Math.abs(Math.sin(angle * Math.PI / 180) * dist) - 10;
+            p.style.cssText = '--gtx:' + tx + 'px; --gty:' + ty + 'px; left:calc(50% - 3px); bottom:28px;' +
+              'animation: gardenParticleFly 0.5s ease-out ' + (i * 0.04) + 's forwards;';
+            scene.appendChild(p);
+            setTimeout(function(el) { el.remove(); }, 800, p);
+          }
+          setTimeout(function() { sprout.className = 'sprout-anim-el grown'; }, 60);
+          setTimeout(function() {
+            msg.className = 'plant-msg-el visible';
+            sub.className = 'plant-sub-el visible';
+            btn.className = 'plant-close-el visible';
+          }, 100);
+        }
+
+        function closeModal() { modal.classList.remove('active'); }
+
+        function getCsrf() {
+          return '';
+        }
+
+        function escHtml(s) {
+          return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+        }
+        // ---- /ガーデンスロット操作 ----
+
+        // ダークモード切替
+        var html   = document.documentElement;
+        var toggle = document.getElementById('themeToggle');
+        function applyTheme(theme) {
+          html.classList.toggle('dark', theme === 'dark');
+          html.setAttribute('data-theme', theme);
+          if (toggle) {
+            var icon = theme === 'dark' ? 'sun' : 'moon';
+            toggle.innerHTML = '<i data-lucide="' + icon + '" style="width:18px;height:18px;"></i>';
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+          }
+        }
+        applyTheme(localStorage.getItem('sprout-theme') || 'light');
+        if (toggle) {
+          toggle.addEventListener('click', function () {
+            var newTheme = html.classList.contains('dark') ? 'light' : 'dark';
+            localStorage.setItem('sprout-theme', newTheme);
+            applyTheme(newTheme);
+          });
+        }
+
+        // ユーザーメニュー開閉
+        var btn  = document.getElementById('userMenuButton');
+        var menu = document.getElementById('userMenuDropdown');
+        if (btn && menu) {
+          btn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            menu.classList.toggle('hidden');
+          });
+          document.addEventListener('click', function () { menu.classList.add('hidden'); });
+        }
+      });
+    </script>
+  </body>
+</html>

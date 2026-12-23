@@ -23,6 +23,20 @@ public class WorkLogResult {
   private String aiSummary;
   /** AI要約生成に失敗した場合 true（LM Studio 未起動等） */
   private boolean aiSummaryFailed;
+  /** デイリー上限（200EXP）に達した場合 true */
+  private boolean dailyCapped;
+  /** メインツリーがLvアップした場合 true */
+  private boolean mainTreeLeveledUp;
+  /** メインツリーがステージアップした場合 true */
+  private boolean mainTreeStagedUp;
+  /** ステージアップ後のステージ名 */
+  private String mainTreeStageName;
+  /** メインツリーの新Lv */
+  private int mainTreeLv;
+  /** 更新後のメインツリー累計EXP */
+  private int mainTreeCurrentExp;
+  /** 次のLvアップに必要なEXP閾値 */
+  private int mainTreeNextLvExp;
 
   public int getExpTotal()   { return expTotal; }
   public void setExpTotal(int v) { this.expTotal = v; }
@@ -47,4 +61,36 @@ public class WorkLogResult {
 
   public boolean isAiSummaryFailed() { return aiSummaryFailed; }
   public void setAiSummaryFailed(boolean v) { this.aiSummaryFailed = v; }
+
+  public boolean isDailyCapped() { return dailyCapped; }
+  public void setDailyCapped(boolean v) { this.dailyCapped = v; }
+
+  public boolean isMainTreeLeveledUp() { return mainTreeLeveledUp; }
+  public void setMainTreeLeveledUp(boolean v) { this.mainTreeLeveledUp = v; }
+
+  public boolean isMainTreeStagedUp() { return mainTreeStagedUp; }
+  public void setMainTreeStagedUp(boolean v) { this.mainTreeStagedUp = v; }
+
+  public String getMainTreeStageName() { return mainTreeStageName; }
+  public void setMainTreeStageName(String v) { this.mainTreeStageName = v; }
+
+  public int getMainTreeLv() { return mainTreeLv; }
+  public void setMainTreeLv(int v) { this.mainTreeLv = v; }
+
+  public int getMainTreeCurrentExp() { return mainTreeCurrentExp; }
+  public void setMainTreeCurrentExp(int v) { this.mainTreeCurrentExp = v; }
+
+  public int getMainTreeNextLvExp() { return mainTreeNextLvExp; }
+  public void setMainTreeNextLvExp(int v) { this.mainTreeNextLvExp = v; }
+
+  /** 更新後の連続記録日数 */
+  private int streakDays;
+  /** ストリークがリセットされた場合 true */
+  private boolean streakBroken;
+
+  public int getStreakDays() { return streakDays; }
+  public void setStreakDays(int v) { this.streakDays = v; }
+
+  public boolean isStreakBroken() { return streakBroken; }
+  public void setStreakBroken(boolean v) { this.streakBroken = v; }
 }

@@ -43,4 +43,12 @@ public interface SproutItemListDao {
    * @param userId ユーザーID
    */
   void delete(@Param("id") Long id, @Param("userId") Long userId);
+
+  /**
+   * タグに紐づくタスク一覧取得
+   * @param tagId  タグID
+   * @param userId ユーザーID
+   * @return タスクリスト
+   */
+  List<SproutItemListDetail> selectByTagId(@Param("tagId") Long tagId, @Param("userId") Long userId);
 }

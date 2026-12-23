@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.example.sprout.dao.SproutMainTreeDao">
+
+  <select id="selectByUserId" resultType="SproutMainTree">
+    SELECT *
+    FROM sprout_main_tree
+    WHERE user_id = #{userId}
+  </select>
+
+  <insert id="insert" parameterType="SproutMainTree" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO sprout_main_tree (
+        user_id
+      , total_exp
+      , lv
+      , mebuki_water
+      , created_at
+      , updated_at
+    ) VALUES (
+        #{userId}
+      , #{totalExp}
+      , #{lv}
+      , #{mebukiWater}
+      , #{createdAt}
+      , #{updatedAt}
+    )
+  </insert>
+
+  <update id="updateExp">
+    UPDATE sprout_main_tree
+    SET
+        total_exp  = #{totalExp}
+      , lv         = #{lv}
+      , updated_at = NOW()
+    WHERE user_id = #{userId}
+  </update>
+
+  <update id="incrementMebukiWater">
+    UPDATE sprout_main_tree
+    SET
+        mebuki_water = mebuki_water + #{amount}
+      , updated_at   = NOW()
+    WHERE user_id = #{userId}
+  </update>
+
+
+  <update id="decrementMebukiWater">
+    UPDATE sprout_main_tree
+    SET
+        mebuki_water = mebuki_water - #{amount}
+      , updated_at   = NOW()
+    WHERE user_id = #{userId}
+  </update>
+
+  <update id="updateExpBoostRemaining">
+    UPDATE sprout_main_tree
+    SET
+        exp_boost_remaining = #{remaining}
+      , updated_at          = NOW()
+    WHERE user_id = #{userId}
+  </update>
+
+</mapper>

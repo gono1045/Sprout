@@ -53,23 +53,23 @@ class ExpCalculatorServiceImplTest {
 
   // ===== calcLv =====
 
-  @ParameterizedTest(name = "累計EXP {0} → Lv {1}")
+  @ParameterizedTest(name = "累計EXP {0} → ステージ番号 {1}")
   @CsvSource({
-      "0,      1",    // Lv1  種 (0以上)
-      "299,    1",    // Lv1  境界値
-      "300,    2",    // Lv2  芽
-      "999,    2",    // Lv2  境界値
-      "1000,   3",    // Lv3  苗
-      "2500,   4",    // Lv4  若木
-      "5000,   5",    // Lv5  成木
-      "9500,   6",    // Lv6  蕾
-      "15600,  7",    // Lv7  開花
-      "23000,  8",    // Lv8  結実
-      "32000,  9",    // Lv9  豊穣
-      "47000,  10",   // Lv10 大樹
-      "99999,  10",   // Lv10以降は上限10に据え置き
+      "0,        1",    // ステージ1  種 (0以上)
+      "999,      1",    // ステージ1  境界値
+      "1000,     2",    // ステージ2  芽
+      "3199,     2",    // ステージ2  境界値
+      "3200,     3",    // ステージ3  苗
+      "7000,     4",    // ステージ4  若木
+      "14500,    5",    // ステージ5  成木
+      "28500,    6",    // ステージ6  蕾
+      "52000,    7",    // ステージ7  開花
+      "90000,    8",    // ステージ8  結実
+      "148000,   9",    // ステージ9  豊穣
+      "232000,   10",   // ステージ10 大樹
+      "999999,   10",   // 上限10に据え置き
   })
-  @DisplayName("calcLv — 累計EXPに応じたレベルが返る")
+  @DisplayName("calcLv — 累計EXPに応じたステージ番号が返る")
   void calcLv_correct(int totalExp, int expectedLv) {
     assertThat(ExpCalculatorServiceImpl.calcLv(totalExp)).isEqualTo(expectedLv);
   }

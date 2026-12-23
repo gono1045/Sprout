@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja" class="text-[80%]">
+  <head>
+    <meta charset="UTF-8" />
+    <title th:text="${tag.tagName} + ' - Sprout'">タグ詳細 - Sprout</title>
+    <script>
+      (function () {
+        var t = localStorage.getItem('sprout-theme') || 'light';
+        document.documentElement.classList.toggle('dark', t === 'dark');
+        document.documentElement.setAttribute('data-theme', t);
+      })();
+    </script>
+    <style>
+      :root, :root.dark {
+        --garden-bg:          #f8f5ec;
+        --garden-bg-head:     #eef2e8;
+        --garden-border:      #2d4a38;
+        --garden-border-soft: rgba(45, 74, 56, 0.22);
+        --garden-text:        #2d4a38;
+        --garden-hover:       rgba(45, 74, 56, 0.06);
+        --garden-title:       #2d4a38;
+        --garden-muted:       rgba(45, 74, 56, 0.38);
+      }
+      .garden-section {
+        background: linear-gradient(180deg, #f8f5ec 0%, #eef2e8 100%);
+        border: 1.5px solid var(--garden-border);
+      }
+      .garden-table { background: var(--garden-bg); border: 1.5px solid var(--garden-border); }
+      .garden-table thead tr { background: var(--garden-bg-head); border-bottom: 1.5px solid var(--garden-border); }
+      .garden-table thead th { color: var(--garden-text); }
+      .garden-table tbody tr { border-bottom: 1px solid var(--garden-border-soft); background: var(--garden-bg); }
+      .garden-table tbody tr:last-child { border-bottom: none; }
+      .garden-table tbody tr:hover { background: var(--garden-hover); }
+      .garden-table tbody td { color: var(--garden-text); }
+      .garden-section-title {
+        font-size: 1rem;
+        font-weight: 700;
+        color: var(--garden-title);
+        margin-bottom: 0.75rem;
+        margin-top: 0.25rem;
+      }
+      :root.dark .garden-section-title { color: #86efac; }
+      .exp-bar-track {
+        height: 10px;
+        background: rgba(45, 74, 56, 0.15);
+        border-radius: 9999px;
+        overflow: hidden;
+      }
+      .exp-bar-fill {
+        height: 100%;
+        background: #2d4a38;
+        border-radius: 9999px;
+        transition: width 0.4s ease;
+      }
+      :root.dark .exp-bar-fill { background: #86efac; }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Merienda&family=Merriweather:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/output.css}">
+    <link rel="icon" type="image/png" th:href="@{/img/favicon.ico}">
+    <script src="https://unpkg.com/lucide@latest" defer></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js" defer></script>
+    <script th:src="@{/js/sprout-util.js}" defer></script>
+  </head>
+  <body class="font-body min-h-screen"
+        style="background-color: var(--paper); color: var(--text-primary);">
+
+    <!-- ヘッダー -->
+    <header class="header sticky top-0 z-50 h-20 border-b bg-[var(--paper)]">
+      <div class="header-inner h-full max-w-12xl mx-auto px-8 flex items-center justify-between">
+        <a class="text-4xl font-bold sprout-logo-text" style="font-family: 'Merriweather', serif;" href="/">Sprout</a>
+        <nav class="header-nav items-center gap-3 flex">
+          <a th:href="@{/}" class="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold
+                     border border-[var(--line)] dark:border-gray-600
+                     bg-white/70 dark:bg-gray-700/60
+                     text-[var(--text-secondary)] hover:text-[var(--text-primary)]
+                     hover:bg-gray-50 dark:hover:bg-gray-600
+                     shadow-sm transition-colors duration-150">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+              <polyline points="9 22 9 12 15 12 15 22"/>
+            </svg>
+            ホーム
+          </a>
+          <a th:href="@{/garden}" class="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold
+                     border border-[var(--line)] dark:border-gray-600
+                     bg-white/70 dark:bg-gray-700/60
+                     text-[var(--text-secondary)] hover:text-[var(--text-primary)]
+                     hover:bg-gray-50 dark:hover:bg-gray-600
+                     shadow-sm transition-colors duration-150">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20c-4.4 0-8-3.6-8-8 0-3.5 2-6.5 5-7.7"/>
+              <path d="M12 20c4.4 0 8-3.6 8-8 0-3.5-2-6.5-5-7.7"/>
+            </svg>
+            タグ一覧
+          </a>
+          <button class="btn-icon p-1 cursor-pointer" id="themeToggle" type="button" aria-label="テーマ切替"></button>
+          <div class="avatar-wrap relative">
+            <button id="userMenuButton" class="avatar w-9 h-9 rounded-full bg-green-700 text-white font-bold
+                flex items-center justify-center cursor-pointer"
+                th:text="${#strings.substring(loginId, 0, 1)}">U</button>
+            <div id="userMenuDropdown" class="header-dropdown hidden absolute right-0 top-11 min-w-[170px]
+                rounded-lg shadow-lg py-2 bg-white border border-gray-100">
+              <span class="dropdown-username block px-4 py-2 text-xs text-gray-400 border-b border-gray-100" th:text="${loginId}">user</span>
+              <a th:href="@{/account/profile}" class="dropdown-item flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">プロフィール</a>
+              <a th:href="@{/account/password}" class="dropdown-item flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">パスワード変更</a>
+              <div class="border-t border-gray-100 my-1"></div>
+              <form th:action="@{/logout}" method="post">
+                <button type="submit" class="dropdown-item flex items-center gap-2 w-full text-left px-4 py-2 text-sm hover:bg-gray-50 text-gray-500">ログアウト</button>
+              </form>
+            </div>
+          </div>
+        </nav>
+      </div>
+    </header>
+
+    <main class="px-8 py-6 max-w-5xl mx-auto">
+
+      <!-- パンくず -->
+      <nav class="text-sm mb-4" style="color: var(--garden-muted);">
+        <a th:href="@{/garden}" style="color: var(--garden-text);" class="hover:underline">タグ一覧</a>
+        <span class="mx-1">/</span>
+        <span th:text="${tag.tagName}">タグ名</span>
+      </nav>
+
+      <!-- タグ情報カード -->
+      <section class="mb-8 rounded-2xl overflow-hidden shadow-sm garden-section">
+        <div class="px-6 py-5">
+          <!-- タグ名・ステージ -->
+          <div class="flex items-center gap-3 mb-4">
+            <span class="inline-block w-3 h-3 rounded-full flex-shrink-0"
+                  th:style="'background-color: ' + ${tag.tagColor} + ';'"></span>
+            <h1 class="text-2xl font-bold" style="color: var(--garden-text);"
+                th:text="${tag.tagName}">タグ名</h1>
+            <span class="text-sm font-semibold px-2.5 py-0.5 rounded-full"
+                  style="background: rgba(45,74,56,0.12); color: var(--garden-text);"
+                  th:text="${stage.stageName}">種</span>
+          </div>
+
+          <!-- Lv・EXP -->
+          <div class="flex items-center gap-6 mb-3">
+            <div>
+              <span class="text-xs font-semibold" style="color: var(--garden-muted);">Lv</span>
+              <span class="text-3xl font-bold ml-1" style="color: var(--garden-text);"
+                    th:text="${tag.lv}">1</span>
+            </div>
+            <div class="flex-1">
+              <div class="flex justify-between text-xs mb-1" style="color: var(--garden-muted);">
+                <span>EXP</span>
+                <span>
+                  <span th:text="${expInStage}">0</span>
+                  <span th:if="${expNeeded > 0}"> / <span th:text="${expNeeded}">100</span></span>
+                  <span th:if="${expNeeded == 0}"> (MAX)</span>
+                </span>
+              </div>
+              <div class="exp-bar-track">
+                <div class="exp-bar-fill" th:style="'width: ' + ${progressPct} + '%;'"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 累計EXP -->
+          <p class="text-xs" style="color: var(--garden-muted);">
+            累計EXP: <span th:text="${tag.exp}">0</span>
+          </p>
+        </div>
+      </section>
+
+      <!-- このタグのタスク一覧 -->
+      <p class="garden-section-title">このタグのタスク</p>
+      <section class="mb-8">
+        <div th:if="${#lists.isEmpty(items)}"
+             class="rounded-2xl border border-dashed border-gray-300 dark:border-gray-600 p-6 text-center text-sm"
+             style="color: var(--garden-muted);">
+          このタグに紐づくタスクがありません。
+        </div>
+        <div th:if="${!#lists.isEmpty(items)}"
+             class="rounded-2xl overflow-hidden shadow-sm garden-table">
+          <table class="w-full text-sm">
+            <thead>
+              <tr>
+                <th class="px-4 py-3 text-left font-semibold">タスク名</th>
+                <th class="px-4 py-3 text-left font-semibold w-24">ステータス</th>
+                <th class="px-4 py-3 text-left font-semibold w-20">優先度</th>
+                <th class="px-4 py-3 text-right font-semibold w-28">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:each="item : ${items}">
+                <td class="px-4 py-3" th:text="${item.title}">タスク名</td>
+                <td class="px-4 py-3" th:text="${item.statusName}">未着手</td>
+                <td class="px-4 py-3" th:text="${item.priorityName}">中</td>
+                <td class="px-4 py-3 text-right">
+                  <a th:href="@{/tasks(itemId=${item.id})}"
+                     class="inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors duration-150"
+                     style="background: rgba(45,74,56,0.1); color: var(--garden-text);"
+                     onmouseover="this.style.background='rgba(45,74,56,0.2)'"
+                     onmouseout="this.style.background='rgba(45,74,56,0.1)'">
+                    記録
+                  </a>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 知識の実一覧 -->
+      <p class="garden-section-title">知識の実</p>
+      <section class="mb-8">
+        <div th:if="${#lists.isEmpty(knowledgeList)}"
+             class="rounded-2xl border border-dashed border-gray-300 dark:border-gray-600 p-6 text-center text-sm"
+             style="color: var(--garden-muted);">
+          このタグに紐づく知識の実がまだありません。
+        </div>
+        <div th:if="${!#lists.isEmpty(knowledgeList)}"
+             class="flex flex-col gap-3">
+          <div th:each="k : ${knowledgeList}"
+               class="rounded-xl px-5 py-4 shadow-sm garden-section">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex-1 min-w-0">
+                <p class="font-semibold text-sm truncate" style="color: var(--garden-text);"
+                   th:text="${k.title != null ? k.title : '（タイトルなし）'}">タイトル</p>
+                <p class="text-xs mt-1" style="color: var(--garden-muted);"
+                   th:text="${k.aiSummary}">要約テキスト</p>
+              </div>
+              <div class="flex-shrink-0 text-right">
+                <p class="text-xs" style="color: var(--garden-muted);"
+                   th:text="${#temporals.format(k.createdAt, 'yyyy/MM/dd')}">2026/01/01</p>
+                <p class="text-xs mt-0.5" style="color: var(--garden-muted);"
+                   th:text="${k.itemTitle}">タスク名</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <script>
+      document.addEventListener('DOMContentLoaded', function () {
+        // ユーザーメニュー
+        const btn = document.getElementById('userMenuButton');
+        const menu = document.getElementById('userMenuDropdown');
+        if (btn && menu) {
+          btn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            menu.classList.toggle('hidden');
+          });
+          document.addEventListener('click', function () { menu.classList.add('hidden'); });
+        }
+        // ダークモード
+        if (typeof sprout !== 'undefined' && sprout.theme) {
+          sprout.theme.init('themeToggle');
+        }
+      });
+    </script>
+  </body>
+</html>

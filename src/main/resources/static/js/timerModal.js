@@ -209,6 +209,15 @@ var timerModal = (function () {
     // 登録
     _$id('timerBtnRegister').off('click.timer').on('click.timer', _register);
 
+    // 気づきメモ文字カウンター
+    _$id('timerMemo').off('input.memoCount').on('input.memoCount', function() {
+      var len = _$id('timerMemo').val().length;
+      var $countEl = _$id('timerMemoCount');
+      if ($countEl.length) {
+        $countEl.text(len).css('color', len >= 200 ? '#dc2626' : '');
+      }
+    });
+
     // × 閉じる（idle 時のみ有効）
     _$id('timerCloseBtn').off('click.timer').on('click.timer', function() {
       _clearStorage();
@@ -478,6 +487,23 @@ var timerModal = (function () {
           });
         });
       }, 800);
+    }
+
+    // ステージアップモーダル（タグ植物 & メインツリー）
+    var stageUpItems = [];
+    tagResults.forEach(function(t) {
+      if (t.stagedUp && t.newStageName) {
+        stageUpItems.push({ stageName: t.newStageName, plantName: t.tagName, type: 'tag' });
+      }
+    });
+    if (result.mainTreeStagedUp && result.mainTreeStageName) {
+      stageUpItems.push({ stageName: result.mainTreeStageName, plantName: 'メインツリー' });
+    }
+    if (stageUpItems.length > 0 && window.sprout && window.sprout.stageUp) {
+      window._stageUpQueue = stageUpItems.slice(1);
+      setTimeout(function() {
+        window.sprout.stageUp(stageUpItems[0]);
+      }, 1200);
     }
 
     // バーアニメーション（少し遅らせてから）

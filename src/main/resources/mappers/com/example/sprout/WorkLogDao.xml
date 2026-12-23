@@ -15,6 +15,7 @@
       , satisfaction
       , memo
       , exp_total
+      , ai_summary_failed
       , created_at
     ) VALUES (
         #{itemId}
@@ -25,8 +26,41 @@
       , #{satisfaction}
       , #{memo}
       , #{expTotal}
+      , #{aiSummaryFailed}
       , #{createdAt}
     )
   </insert>
+
+  <update id="updateAiSummaryFailed">
+    UPDATE sprout_work_log
+    SET ai_summary_failed = TRUE
+    WHERE id      = #{id}
+      AND user_id = #{userId}
+  </update>
+
+  <select id="selectById" resultType="SproutWorkLog">
+    SELECT
+        id
+      , item_id
+      , user_id
+      , started_at
+      , ended_at
+      , duration_min
+      , satisfaction
+      , memo
+      , exp_total
+      , ai_summary_failed
+      , created_at
+    FROM sprout_work_log
+    WHERE id      = #{id}
+      AND user_id = #{userId}
+  </select>
+
+  <update id="clearAiSummaryFailed">
+    UPDATE sprout_work_log
+    SET ai_summary_failed = FALSE
+    WHERE id      = #{id}
+      AND user_id = #{userId}
+  </update>
 
 </mapper>

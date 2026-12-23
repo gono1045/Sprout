@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.example.sprout.dao.SproutItemDao">
+
+  <select id="selectAll" resultType="SproutItem">
+    SELECT *
+    FROM sprout_shop_item
+    ORDER BY id ASC
+  </select>
+
+  <select id="selectById" resultType="SproutItem">
+    SELECT *
+    FROM sprout_shop_item
+    WHERE id = #{id}
+  </select>
+
+</mapper>

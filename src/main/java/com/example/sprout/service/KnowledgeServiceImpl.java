@@ -1,6 +1,5 @@
 package com.example.sprout.service;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -15,13 +14,13 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.example.sprout.dao.SproutKnowledgeDao;
 import com.example.sprout.dao.SproutKnowledgeTagDao;
+import com.example.sprout.dao.SproutMainTreeDao;
 import com.example.sprout.model.KnowledgeListItem;
 import com.example.sprout.model.KnowledgeUpdateResult;
 import com.example.sprout.model.SproutKnowledge;
 import com.example.sprout.model.SproutKnowledgeTag;
 import com.example.sprout.model.TagExpResult;
 import com.example.sprout.security.AccessControlService;
-import com.example.sprout.service.ExpCalculatorService;
 
 /**
  * {@link KnowledgeService} 実装
@@ -44,12 +43,11 @@ public class KnowledgeServiceImpl implements KnowledgeService {
   @Autowired
   private ExpCalculatorService expCalculatorService;
 
-  /** 保存EXP（同一タスク1回限り） */
-  private static final int EXP_SAVE   = 15;
-  /** 編集EXP（同日1回） */
-  private static final int EXP_EDIT   = 8;
-  /** マージEXP */
-  private static final int EXP_MERGE  = 25;
+  @Autowired
+  private SproutMainTreeDao mainTreeDao;
+
+  /** めぶきのみず付与デイリー上限 */
+  private static final int MEBUKI_WATER_DAILY_LIMIT = 3;
 
   @Override
   public List<KnowledgeListItem> getList(String sortKey) {
@@ -99,18 +97,17 @@ public class KnowledgeServiceImpl implements KnowledgeService {
       knowledgeTagDao.insertBatch(tags);
     }
 
-    // 同一タスクへの保存EXPが未付与の場合のみ付与する
-    List<TagExpResult> expResults = Collections.emptyList();
+    // めぶきのみず付与（デイリー上限3回）
     try {
-      if (itemId != null && !knowledgeDao.existsTaskExpGivenByItemId(itemId, userId)) {
-        expResults = expCalculatorService.distributeExp(userId, tagIds, EXP_SAVE);
-        knowledgeDao.markTaskExpGiven(knowledge.getId(), userId);
+      int todayCount = knowledgeDao.countTodayMebukiWaterGiven(userId);
+      if (todayCount < MEBUKI_WATER_DAILY_LIMIT) {
+        mainTreeDao.incrementMebukiWater(userId, 1);
+        knowledgeDao.markMebukiWaterGiven(knowledge.getId(), userId);
       }
     } catch (Exception e) {
-      // EXP付与に失敗しても保存自体は成功とする
-      org.slf4j.LoggerFactory.getLogger(getClass()).error("保存EXP付与に失敗しました itemId={}", itemId, e);
+      org.slf4j.LoggerFactory.getLogger(getClass()).error("めぶきのみず付与に失敗しました itemId={}", itemId, e);
     }
-    return expResults;
+    return Collections.emptyList();
   }
 
   @Override
@@ -119,27 +116,6 @@ public class KnowledgeServiceImpl implements KnowledgeService {
     Long userId = accessControlService.getLoginUserId();
     knowledgeDao.update(id, title, aiSummary, userId);
 
-    // 同日に編集EXPが未付与の場合のみ付与する
-    try {
-      SproutKnowledge knowledge = knowledgeDao.selectById(id, userId);
-      if (knowledge != null) {
-        LocalDate today = LocalDate.now();
-        if (today.equals(knowledge.getLastEditedExpAt())) {
-          // C: 同日制限に達している
-          return new KnowledgeUpdateResult(Collections.emptyList(), true);
-        }
-        List<Long> tagIds = knowledgeTagDao.selectByKnowledgeId(id, userId)
-            .stream().map(SproutKnowledgeTag::getTagId).collect(Collectors.toList());
-        if (!tagIds.isEmpty()) {
-          List<TagExpResult> expResults = expCalculatorService.distributeExp(userId, tagIds, EXP_EDIT);
-          knowledgeDao.updateLastEditedExpAt(id, today, userId);
-          return new KnowledgeUpdateResult(expResults, false);
-        }
-      }
-    } catch (Exception e) {
-      // EXP付与に失敗しても更新自体は成功とする
-      org.slf4j.LoggerFactory.getLogger(getClass()).error("編集EXP付与に失敗しました id={}", id, e);
-    }
     return new KnowledgeUpdateResult(Collections.emptyList(), false);
   }
 
@@ -181,12 +157,7 @@ public class KnowledgeServiceImpl implements KnowledgeService {
     knowledgeTagDao.deleteByKnowledgeIds(ids, userId);
     knowledgeDao.deleteByIds(ids, userId);
 
-    // マージEXPを新しい実のタグに付与する
-    List<TagExpResult> expResults = Collections.emptyList();
-    if (!tagIdSet.isEmpty()) {
-      expResults = expCalculatorService.distributeExp(userId, new ArrayList<>(tagIdSet), EXP_MERGE);
-    }
-    return expResults;
+    return Collections.emptyList();
   }
 
   @Override

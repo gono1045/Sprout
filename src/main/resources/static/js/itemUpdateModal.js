@@ -7,6 +7,23 @@ var itemUpdateModal = (function () {
 
   const SCREEN_ID = 'itemUpdateModal';
   let _this = {};
+  let _validationToastEl = null;
+
+  function showValidationToast(message) {
+    if (_validationToastEl) _validationToastEl.remove();
+    const toast = document.createElement('div');
+    toast.className = 'fixed top-5 right-5 z-50 px-4 py-3 rounded shadow text-white bg-red-600';
+    toast.textContent = message;
+    document.body.append(toast);
+    _validationToastEl = toast;
+  }
+
+  function clearValidationToast() {
+    if (_validationToastEl) {
+      _validationToastEl.remove();
+      _validationToastEl = null;
+    }
+  }
 
   /**
    * 初期化
@@ -35,10 +52,31 @@ var itemUpdateModal = (function () {
     // 追加・更新ボタンクリック
     $(_this.submitBtnId).off('click.modal').on('click.modal', function(e) {
       e.preventDefault();
+
+      // flatpickrカレンダーを閉じる
+      const fpInstance = $(_this.deadlineId)[0]?._flatpickr;
+      if (fpInstance) fpInstance.close();
+
       var modalFlg = $(_this.modalFlgId).val();
 
       // 登録
       if (modalFlg == 0) {
+        const $titleInput = _this.modalEl.find('[name="title"]');
+        const title = $titleInput.val();
+        if (!title || !title.trim()) {
+          $titleInput[0].style.borderColor = 'rgb(239, 68, 68)';
+          $titleInput[0].style.backgroundColor = 'rgb(254, 242, 242)';
+          $titleInput.one('input.validation', function() {
+            this.style.borderColor = '';
+            this.style.backgroundColor = '';
+            clearValidationToast();
+          });
+          showValidationToast('タイトルを入力してください');
+          return;
+        }
+        $titleInput[0].style.borderColor = '';
+        $titleInput[0].style.backgroundColor = '';
+        clearValidationToast();
         sprout.util.sendForm({
           url: "/task/new",
           form: _this.formId,
@@ -59,6 +97,22 @@ var itemUpdateModal = (function () {
 
       // 更新
       if (modalFlg == 1) {
+        const $titleInput = _this.modalEl.find('[name="title"]');
+        const title = $titleInput.val();
+        if (!title || !title.trim()) {
+          $titleInput[0].style.borderColor = 'rgb(239, 68, 68)';
+          $titleInput[0].style.backgroundColor = 'rgb(254, 242, 242)';
+          $titleInput.one('input.validation', function() {
+            this.style.borderColor = '';
+            this.style.backgroundColor = '';
+            clearValidationToast();
+          });
+          showValidationToast('タイトルを入力してください');
+          return;
+        }
+        $titleInput[0].style.borderColor = '';
+        $titleInput[0].style.backgroundColor = '';
+        clearValidationToast();
         sprout.util.sendForm({
             url: "/task/update",
             form: _this.formId,
@@ -68,6 +122,7 @@ var itemUpdateModal = (function () {
     });
 
     function closeModalCallBack() {
+        clearValidationToast();
         $modalEl.remove();
         $(document).trigger('sprout:task-updated');
     };

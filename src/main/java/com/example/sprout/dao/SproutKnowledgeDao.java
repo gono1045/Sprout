@@ -93,4 +93,27 @@ public interface SproutKnowledgeDao {
   void updateLastEditedExpAt(@Param("id") Long id,
                               @Param("lastEditedExpAt") LocalDate lastEditedExpAt,
                               @Param("userId") Long userId);
+
+  /**
+   * 今日めぶきのみずを付与した木の実の件数を返す
+   * @param userId ユーザーID
+   * @return 当日付与済み件数
+   */
+  int countTodayMebukiWaterGiven(@Param("userId") Long userId);
+
+  /**
+   * めぶきのみず付与済みフラグを TRUE にセットする
+   * @param id     木の実ID
+   * @param userId ユーザーID（所有チェック兼用）
+   */
+  void markMebukiWaterGiven(@Param("id") Long id, @Param("userId") Long userId);
+
+  /**
+   * タグに紐づく木の実一覧をタスク名付きで取得する
+   * @param tagId  タグID
+   * @param userId ユーザーID
+   * @return 木の実一覧（新しい順）
+   */
+  List<KnowledgeListItem> selectListByTagId(@Param("tagId") Long tagId,
+                                            @Param("userId") Long userId);
 }

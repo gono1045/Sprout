@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.example.sprout.dao.StreakStatsDao">
+
+  <select id="countWorkLogSince" resultType="int">
+    SELECT COUNT(*)
+    FROM sprout_work_log
+    WHERE user_id = #{userId}
+      AND DATE(started_at) &gt;= #{since}
+  </select>
+
+  <select id="countKnowledgeSince" resultType="int">
+    SELECT COUNT(*)
+    FROM sprout_knowledge
+    WHERE user_id = #{userId}
+      AND DATE(created_at) &gt;= #{since}
+  </select>
+
+</mapper>

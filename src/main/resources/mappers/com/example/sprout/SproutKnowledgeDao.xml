@@ -60,6 +60,7 @@
       , created_at
       , task_exp_given
       , last_edited_exp_at
+      , mebuki_water_given
     ) VALUES (
         #{userId}
       , #{workLogId,        jdbcType=BIGINT}
@@ -69,6 +70,7 @@
       , #{createdAt}
       , #{taskExpGiven}
       , #{lastEditedExpAt,  jdbcType=DATE}
+      , #{mebukiWaterGiven}
     )
   </insert>
 
@@ -148,5 +150,46 @@
     WHERE id      = #{id}
       AND user_id = #{userId}
   </update>
+
+  <select id="countTodayMebukiWaterGiven" resultType="int">
+    SELECT COUNT(*)
+    FROM sprout_knowledge
+    WHERE user_id           = #{userId}
+      AND mebuki_water_given = TRUE
+      AND created_at::date  = CURRENT_DATE
+  </select>
+
+  <update id="markMebukiWaterGiven">
+    UPDATE sprout_knowledge
+    SET mebuki_water_given = TRUE
+    WHERE id      = #{id}
+      AND user_id = #{userId}
+  </update>
+
+  <select id="selectListByTagId" resultMap="knowledgeListItemMap">
+    SELECT
+        k.id          AS k_id
+      , k.user_id
+      , k.work_log_id
+      , k.item_id
+      , i.title       AS item_title
+      , k.title
+      , k.ai_summary
+      , k.created_at
+      , t.tag_id
+      , t.tag_name
+      , t.tag_color
+    FROM sprout_knowledge k
+    INNER JOIN sprout_knowledge_tag kt_filter
+           ON k.id = kt_filter.knowledge_id
+          AND kt_filter.tag_id  = #{tagId}
+          AND kt_filter.user_id = #{userId}
+    LEFT JOIN sprout_item         i  ON k.item_id = i.id
+    LEFT JOIN sprout_knowledge_tag kt ON k.id = kt.knowledge_id
+                                     AND kt.user_id = #{userId}
+    LEFT JOIN sprout_tag           t  ON kt.tag_id = t.tag_id
+    WHERE k.user_id = #{userId}
+    ORDER BY k.created_at DESC
+  </select>
 
 </mapper>

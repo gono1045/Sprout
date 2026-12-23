@@ -27,6 +27,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 
+import com.example.sprout.dao.WorkLogDao;
 import com.example.sprout.form.DeleteBulkKnowledgeForm;
 import com.example.sprout.form.MergeKnowledgeForm;
 import com.example.sprout.form.MergeSuggestForm;
@@ -34,10 +35,14 @@ import com.example.sprout.form.SaveKnowledgeForm;
 import com.example.sprout.form.UpdateKnowledgeForm;
 import com.example.sprout.model.AiSummaryResult;
 import com.example.sprout.model.KnowledgeUpdateResult;
+import com.example.sprout.model.SproutNotification;
+import com.example.sprout.model.SproutWorkLog;
 import com.example.sprout.model.TagExpResult;
+import com.example.sprout.security.AccessControlService;
 import com.example.sprout.service.AiSummaryService;
 import com.example.sprout.security.SproutUserDetails;
 import com.example.sprout.service.KnowledgeService;
+import com.example.sprout.service.SproutNotificationService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -55,6 +60,15 @@ public class KnowledgeController {
 
   @Autowired
   private AiSummaryService aiSummaryService;
+
+  @Autowired
+  private SproutNotificationService notificationService;
+
+  @Autowired
+  private WorkLogDao workLogDao;
+
+  @Autowired
+  private AccessControlService accessControlService;
 
   private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper()
       .registerModule(new JavaTimeModule())
@@ -187,6 +201,66 @@ public class KnowledgeController {
     response.put("title",     result.getTitle()   != null ? result.getTitle()   : "");
     response.put("aiSummary", result.getSummary()  != null ? result.getSummary() : "");
     return ResponseEntity.ok(response);
+  }
+
+  /**
+   * AI要約リトライ（通知ドロワーから呼び出し）
+   */
+  @PostMapping("/retry-ai")
+  @ResponseBody
+  public ResponseEntity<Map<String, Object>> retryAi(@RequestParam("notificationId") Long notificationId) {
+    Map<String, Object> resp = new java.util.HashMap<>();
+    Long userId = accessControlService.getLoginUserId();
+
+    SproutNotification notification = notificationService.getById(notificationId, userId);
+    if (notification == null) {
+      resp.put("success", false);
+      resp.put("message", "通知が見つかりません");
+      return ResponseEntity.ok(resp);
+    }
+
+    // payload から workLogId を取得
+    Long workLogId;
+    try {
+      com.fasterxml.jackson.databind.ObjectMapper om = new com.fasterxml.jackson.databind.ObjectMapper();
+      workLogId = om.readTree(notification.getPayload()).get("workLogId").asLong();
+    } catch (Exception e) {
+      resp.put("success", false);
+      resp.put("message", "通知データが不正です");
+      return ResponseEntity.ok(resp);
+    }
+
+    SproutWorkLog workLog = workLogDao.selectById(workLogId, userId);
+    if (workLog == null || workLog.getMemo() == null || workLog.getMemo().isBlank()) {
+      resp.put("success", false);
+      resp.put("message", "ワークログが見つかりません");
+      return ResponseEntity.ok(resp);
+    }
+
+    try {
+      AiSummaryResult aiResult = aiSummaryService.summarize(workLog.getMemo());
+      if (aiResult == null || aiResult.isFallback()) {
+        resp.put("success", false);
+        resp.put("message", "AI要約に失敗しました。しばらく待ってから再試行してください");
+        return ResponseEntity.ok(resp);
+      }
+
+      String aiTitle   = aiResult.getTitle();
+      String aiSummary = aiResult.getSummary();
+
+      knowledgeService.saveFromWorkLog(workLogId, workLog.getItemId(), aiTitle, aiSummary);
+      workLogDao.clearAiSummaryFailed(workLogId, userId);
+      notificationService.markAsRead(notificationId, userId);
+
+      resp.put("success",   true);
+      resp.put("aiTitle",   aiTitle);
+      resp.put("aiSummary", aiSummary);
+    } catch (Exception e) {
+      log.error("AI要約リトライに失敗しました notificationId={}", notificationId, e);
+      resp.put("success", false);
+      resp.put("message", "AI要約に失敗しました。しばらく待ってから再試行してください");
+    }
+    return ResponseEntity.ok(resp);
   }
 
   /**

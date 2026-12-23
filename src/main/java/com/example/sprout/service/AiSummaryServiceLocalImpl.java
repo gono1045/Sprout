@@ -1,5 +1,7 @@
 package com.example.sprout.service;
 
+import java.net.http.HttpClient;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
@@ -7,6 +9,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
@@ -37,13 +40,24 @@ public class AiSummaryServiceLocalImpl implements AiSummaryService {
       "{\"title\":\"タイトル\",\"summary\":\"要約\"}";
 
   private final RestClient restClient;
+  private final String modelId;
   private static final ObjectMapper MAPPER = new ObjectMapper();
 
   public AiSummaryServiceLocalImpl(
-      @Value("${ai.lm-studio.base-url:http://localhost:1234}") String baseUrl) {
+      @Value("${ai.lm-studio.base-url:http://localhost:1234}") String baseUrl,
+      @Value("${ai.lm-studio.model:qwen/qwen3-vl-8b}") String modelId,
+      @Value("${ai.lm-studio.timeout-seconds:30}") int timeoutSeconds) {
+    Duration timeout = Duration.ofSeconds(timeoutSeconds);
+    HttpClient httpClient = HttpClient.newBuilder()
+        .connectTimeout(timeout)
+        .build();
+    JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(httpClient);
+    factory.setReadTimeout(timeout);
     this.restClient = RestClient.builder()
         .baseUrl(baseUrl)
+        .requestFactory(factory)
         .build();
+    this.modelId = modelId;
   }
 
   @Override
@@ -54,13 +68,13 @@ public class AiSummaryServiceLocalImpl implements AiSummaryService {
 
     try {
       Map<String, Object> requestBody = Map.of(
-          "model", "local-model",
+          "model", modelId,
           "messages", List.of(
               Map.of("role", "system", "content", SYSTEM_PROMPT),
               Map.of("role", "user",   "content", memo)
           ),
           "temperature", 0.3,
-          "max_tokens", 100
+          "max_tokens", 60
       );
 
       @SuppressWarnings("unchecked")
@@ -102,7 +116,7 @@ public class AiSummaryServiceLocalImpl implements AiSummaryService {
       }
 
       Map<String, Object> requestBody = Map.of(
-          "model", "local-model",
+          "model", modelId,
           "messages", List.of(
               Map.of("role", "system", "content", MERGE_SYSTEM_PROMPT),
               Map.of("role", "user",   "content", userContent.toString())

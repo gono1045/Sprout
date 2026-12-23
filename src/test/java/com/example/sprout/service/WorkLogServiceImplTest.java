@@ -16,6 +16,9 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.example.sprout.dao.SproutDailyExpLogDao;
+import com.example.sprout.dao.SproutMainTreeDao;
+import com.example.sprout.dao.SproutStreakDao;
 import com.example.sprout.dao.WorkLogDao;
 import com.example.sprout.form.WorkLogForm;
 import com.example.sprout.model.SproutTagList;
@@ -37,6 +40,15 @@ class WorkLogServiceImplTest {
   private WorkLogDao workLogDao;
 
   @Mock
+  private SproutMainTreeDao mainTreeDao;
+
+  @Mock
+  private SproutDailyExpLogDao dailyExpLogDao;
+
+  @Mock
+  private SproutStreakDao streakDao;
+
+  @Mock
   private ExpCalculatorService expCalculatorService;
 
   @Mock
@@ -44,6 +56,9 @@ class WorkLogServiceImplTest {
 
   @Mock
   private AccessControlService accessControlService;
+
+  @Mock
+  private AiSummaryService aiSummaryService;
 
   @InjectMocks
   private WorkLogServiceImpl sut;

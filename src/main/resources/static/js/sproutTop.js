@@ -138,7 +138,7 @@ $(function () {
           '<div class="tbl-cell sprout-link" data-inline-field="deadline">' + deadline + '</div>' +
           '<div class="tbl-cell sprout-link" data-inline-field="detail" title="' + escapeHtml(detailText) + '">' + detailDisplay + '</div>' +
           '<div class="tbl-cell text-xs text-gray-500">-</div>' +
-          '<div class="tbl-cell">' +
+          '<div class="tbl-cell flex items-center gap-1">' +
             (item._tagIds && item._tagIds.length > 0
               ? '<button class="btn-measure flex items-center justify-center w-7 h-7 rounded hover:bg-green-100 dark:hover:bg-green-900/30 text-gray-400 hover:text-green-600 transition" data-item-id="' + item.id + '" data-item-title="' + escapeHtml(item.title) + '" aria-label="工数計測" title="工数を計測する">' +
                   '<i data-lucide="timer" style="width:15px;height:15px;"></i>' +
@@ -147,6 +147,9 @@ $(function () {
                   '<i data-lucide="timer" style="width:15px;height:15px;"></i>' +
                 '</button>'
             ) +
+            '<button class="btn-record flex items-center justify-center w-7 h-7 rounded hover:bg-blue-50 dark:hover:bg-blue-900/30 text-gray-400 hover:text-blue-500 transition cursor-pointer" data-item-id="' + item.id + '" data-item-title="' + escapeHtml(item.title) + '" aria-label="記録" title="記録する">' +
+              '<i data-lucide="pencil" style="width:14px;height:14px;"></i>' +
+            '</button>' +
           '</div>'
         );
 
@@ -373,7 +376,7 @@ $(function () {
   }
 
   // ステージ閾値（SproutStage enum と同値）
-  var _STAGE_THRESHOLDS = [0, 300, 1000, 2500, 5000, 9500, 15600, 23000, 32000, 47000];
+  var _STAGE_THRESHOLDS = [0, 1000, 3200, 7000, 14500, 28500, 52000, 90000, 148000, 232000];
 
   /** 累計 EXP と現 Lv から、現レベル内の進捗(%)を返す */
   function _calcExpPct(exp, lv) {
@@ -994,4 +997,449 @@ $(function () {
   // loadGrove完了後にloadItemsを呼ぶことで、_allTagDataを使った
   // タグ表示の一括初期化（N+1回避）を確実に効かせる
   loadGrove().always(loadItems);
+
+  // ===== G-4: 記録ポップアップ制御 =====
+  (function () {
+    var _presetItemId    = null;
+    var _presetItemTitle = null;
+    var _activeCbTagId   = '';
+
+    // applyScreenIdPrefix でIDが SCREEN_ID + '_' + id に変換されるため sid() で正引き
+    // sprout.util.getId は '#sproutTop_xxx' 形式のセレクタを返す
+    function sid(id) { return sprout.util.getId(SCREEN_ID, id); }
+    function $g4(id) { return $(sid(id)); }
+
+    function openModal(id)  { $g4(id).removeClass('hidden'); }
+    function closeModal(id) { $g4(id).addClass('hidden'); }
+    function closeAll() {
+      ['g4ChoiceModal','g4TaskModal','g4MemoModal','g4ExpModal'].forEach(closeModal);
+    }
+
+    // タスク選択肢を _allItems から構築
+    function buildTaskCombobox(presetId, presetTitle) {
+      // タグフィルターボタン生成（Groveのタグから最大5件）
+      var $tagRow = $g4('g4TagFilterRow').empty();
+      _activeCbTagId = '';
+      $('<button type="button"></button>')
+        .addClass('text-xs px-2.5 py-1 rounded-full font-semibold transition')
+        .css({ 'background': 'var(--moss)', 'color': 'white' })
+        .attr('data-tag-id', '')
+        .text('すべて')
+        .appendTo($tagRow);
+      if (_allTagData && _allTagData.tagList) {
+        $.each(_allTagData.tagList.slice(0, 5), function(_, tag) {
+          $('<button type="button"></button>')
+            .addClass('text-xs px-2.5 py-1 rounded-full font-semibold transition')
+            .css({ 'background': 'var(--line)', 'color': 'var(--ink-2)' })
+            .attr('data-tag-id', String(tag.tagId))
+            .text(tag.tagName)
+            .appendTo($tagRow);
+        });
+      }
+      // preset
+      var presetText = (presetId && presetTitle) ? presetTitle : '';
+      $g4('g4TaskSearch').val(presetText);
+      $g4('g4TaskHidden').val(presetId || '');
+      if (presetText.length > 0) {
+        $g4('g4TaskClearBtn').show();
+      } else {
+        $g4('g4TaskClearBtn').hide();
+      }
+      $g4('g4TaskDropdown').hide().empty();
+    }
+
+    function _autoSelectTagForTask(taskId) {
+      if (!taskId) return;
+      $.ajax({ url: '/items/' + taskId + '/tags', type: 'GET' })
+        .done(function(tags) {
+          if (!tags || tags.length === 0) return;
+          var tagId = String(tags[0].tagId);
+          var $filterRow = $g4('g4TagFilterRow');
+          var $matched = $filterRow.find('button[data-tag-id="' + tagId + '"]');
+          if ($matched.length) {
+            $filterRow.find('button').css({ 'background': 'var(--line)', 'color': 'var(--ink-2)' });
+            $matched.css({ 'background': 'var(--moss)', 'color': 'white' });
+            _activeCbTagId = tagId;
+          }
+        });
+    }
+
+    function _cbFilteredTasks() {
+      if (typeof _allItems === 'undefined') return [];
+      return _allItems.filter(function(item) {
+        if (_activeCbTagId !== '') {
+          if (!item._tagIds || !item._tagIds.some(function(id) { return String(id) === String(_activeCbTagId); })) return false;
+        }
+        var q = ($g4('g4TaskSearch').val() || '').trim().toLowerCase();
+        if (q && item.title.toLowerCase().indexOf(q) === -1) return false;
+        return true;
+      });
+    }
+
+    function _cbRenderDropdown() {
+      var $dd = $g4('g4TaskDropdown').empty();
+      var items = _cbFilteredTasks();
+      if (items.length === 0) {
+        $dd.append($('<li></li>').addClass('px-3 py-2 text-sm').css('color', 'var(--ink-3)').text('該当するタスクがありません'));
+      } else {
+        $.each(items, function(_, item) {
+          $('<li></li>')
+            .addClass('px-3 py-2 text-sm cursor-pointer')
+            .css('color', 'var(--ink)')
+            .attr('data-task-id', String(item.id))
+            .attr('data-task-title', item.title)
+            .text(item.title)
+            .on('mouseenter', function() { $(this).css('background', 'var(--line)'); })
+            .on('mouseleave', function() { $(this).css('background', ''); })
+            .appendTo($dd);
+        });
+      }
+      $dd.show();
+    }
+
+    // 2択ポップアップを開く（プリセットタスクIDは任意）
+    function openChoice(presetItemId, presetItemTitle) {
+      _presetItemId    = presetItemId    || null;
+      _presetItemTitle = presetItemTitle || null;
+      openModal('g4ChoiceModal');
+    }
+
+    // フローティング記録ボタン
+    $g4('g4RecordBtn').on('click', function () { openChoice(); });
+
+    // タスク行の記録ボタン
+    $(_this.tableId)
+      .off('click.g4Record')
+      .on('click.g4Record', '.btn-record', function (e) {
+        e.stopPropagation();
+        openChoice($(this).data('item-id'), $(this).data('item-title'));
+      });
+
+    // 2択ポップアップ: 閉じる
+    $g4('g4ChoiceClose').add($g4('g4ChoiceBdrop')).on('click', function () { closeModal('g4ChoiceModal'); });
+
+    // タスク進捗モーダルを開く（外部公開・ChoiceModal経由の両方から呼ぶ）
+    function openTaskModal(presetItemId, presetItemTitle) {
+      _presetItemId    = presetItemId    || null;
+      _presetItemTitle = presetItemTitle || null;
+      var presetTitle = '';
+      if (_presetItemId && typeof _allItems !== 'undefined') {
+        var pi = _allItems.find(function(i) { return String(i.id) === String(_presetItemId); });
+        presetTitle = pi ? pi.title : '';
+      }
+      buildTaskCombobox(_presetItemId, presetTitle);
+      $g4('g4DurationSelect').val('');
+      $g4('g4DurationLabel').text('近いものを選んでください');
+      $g4('g4DurationDropdown').hide();
+      $g4('g4CompletedCheck').prop('checked', false);
+      $g4('g4ToggleTrack').css('background', 'var(--line)');
+      $g4('g4ToggleThumb').css('transform', '');
+      $g4('g4TaskMemo').val('');
+      openModal('g4TaskModal');
+    }
+    window.g4OpenTaskModal = function() { openTaskModal(null, null); };
+
+    // 知識メモモーダルを開く（外部公開）
+    function openMemoModal() {
+      $g4('g4MemoText').val('');
+      $g4('g4MemoCount').text('0');
+      openModal('g4MemoModal');
+    }
+    window.g4OpenMemoModal = openMemoModal;
+
+    // 2択: タスク進捗を選択
+    $g4('g4SelectTask').on('click', function () {
+      closeModal('g4ChoiceModal');
+      openTaskModal(_presetItemId, _presetItemTitle);
+    });
+
+    // 2択: 知識メモを選択
+    $g4('g4SelectMemo').on('click', function () {
+      closeModal('g4ChoiceModal');
+      openMemoModal();
+    });
+
+    // 作業時間カスタムドロップダウン: 選択肢生成
+    (function() {
+      var opts = [
+        { value: '15',  label: '15分' },
+        { value: '30',  label: '30分' },
+        { value: '60',  label: '1時間' },
+        { value: '90',  label: '1.5時間' },
+        { value: '120', label: '2時間以上' }
+      ];
+      var $dd = $g4('g4DurationDropdown').empty();
+      $.each(opts, function(_, opt) {
+        $('<li></li>')
+          .text(opt.label)
+          .attr('data-val', opt.value)
+          .css({ padding: '0.5rem 0.75rem', cursor: 'pointer', fontSize: '0.875rem', color: 'var(--ink)', listStyle: 'none' })
+          .on('mouseenter', function() { $(this).css('background', 'var(--line)'); })
+          .on('mouseleave', function() { $(this).css('background', ''); })
+          .on('click', function() {
+            $g4('g4DurationSelect').val($(this).data('val'));
+            $g4('g4DurationLabel').text($(this).text());
+            $dd.hide();
+          })
+          .appendTo($dd);
+      });
+    }());
+
+    $g4('g4DurationBtn').on('click', function(e) {
+      e.stopPropagation();
+      var $dd = $g4('g4DurationDropdown');
+      if ($dd.is(':visible')) { $dd.hide(); } else { $dd.show(); }
+    });
+
+    $(document).on('click.g4Duration', function() {
+      $g4('g4DurationDropdown').hide();
+    });
+
+    // タスク進捗モーダル: 閉じる
+    $g4('g4TaskClose').add($g4('g4TaskBdrop')).on('click', function () {
+      $g4('g4TaskDropdown').hide();
+      closeModal('g4TaskModal');
+    });
+
+    // タスク進捗モーダル: キャンセルボタン
+    $g4('g4TaskCancelBtn').on('click', function () {
+      $g4('g4TaskDropdown').hide();
+      closeModal('g4TaskModal');
+    });
+
+    // gardenパネルからのイベント（sproutTopRoot外のため直接登録）
+    var _gardenRecordBtnEl = document.getElementById('gardenRecordBtn');
+    var _gardenMemoBtnEl   = document.getElementById('gardenMemoBtn');
+    if (_gardenRecordBtnEl) {
+      _gardenRecordBtnEl.addEventListener('click', function(e) {
+        e.stopPropagation();
+        openTaskModal(null, null);
+      });
+    }
+    if (_gardenMemoBtnEl) {
+      _gardenMemoBtnEl.addEventListener('click', function(e) {
+        e.stopPropagation();
+        openMemoModal();
+      });
+    }
+
+    // combobox: タグフィルターボタン
+    $g4('g4TagFilterRow').on('click', 'button[data-tag-id]', function() {
+      $g4('g4TagFilterRow').find('button').css({ 'background': 'var(--line)', 'color': 'var(--ink-2)' });
+      $(this).css({ 'background': 'var(--moss)', 'color': 'white' });
+      _activeCbTagId = String($(this).attr('data-tag-id'));
+      $g4('g4TaskHidden').val('');
+      _cbRenderDropdown();
+    });
+
+    // タスク完了トグルスイッチ
+    $g4('g4CompletedRow').on('click', function() {
+      var $check = $g4('g4CompletedCheck');
+      var isChecked = !$check.prop('checked');
+      $check.prop('checked', isChecked);
+      $g4('g4ToggleTrack').css('background', isChecked ? 'var(--moss)' : 'var(--line)');
+      $g4('g4ToggleThumb').css('transform', isChecked ? 'translateX(20px)' : '');
+    });
+
+    // combobox: テキスト入力でフィルタリング
+    $g4('g4TaskSearch')
+      .on('input', function() {
+        $g4('g4TaskHidden').val('');
+        if ($(this).val().length > 0) {
+          $g4('g4TaskClearBtn').show();
+        } else {
+          $g4('g4TaskClearBtn').hide();
+        }
+        _cbRenderDropdown();
+      })
+      .on('focus', function() {
+        _cbRenderDropdown();
+      });
+
+    // combobox: クリアボタン
+    $g4('g4TaskClearBtn').on('click', function() {
+      // タグフィルターを「すべて」に戻す（focusより先にリセット）
+      _activeCbTagId = '';
+      $g4('g4TagFilterRow').find('button').css({ 'background': 'var(--line)', 'color': 'var(--ink-2)' });
+      $g4('g4TagFilterRow').find('button[data-tag-id=""]').css({ 'background': 'var(--moss)', 'color': 'white' });
+      $g4('g4TaskSearch').val('').trigger('focus');
+      $g4('g4TaskHidden').val('');
+      $g4('g4TaskClearBtn').hide();
+    });
+
+    // combobox: ドロップダウン選択
+    $g4('g4TaskDropdown').on('click', 'li[data-task-id]', function() {
+      var selTaskId    = $(this).attr('data-task-id');
+      var selTaskTitle = $(this).attr('data-task-title');
+      $g4('g4TaskSearch').val(selTaskTitle);
+      $g4('g4TaskHidden').val(selTaskId);
+      $g4('g4TaskDropdown').hide();
+      $g4('g4TaskClearBtn').show();
+      // タグ未選択の場合のみ紐づくタグを自動選択
+      if (_activeCbTagId === '') {
+        _autoSelectTagForTask(selTaskId);
+      }
+    });
+
+    // combobox: 外クリックでドロップダウンを閉じる
+    $(document).on('click.g4Cb', function(e) {
+      if (!$(e.target).closest('#sproutTop_g4TaskSearch, #sproutTop_g4TaskDropdown').length) {
+        $g4('g4TaskDropdown').hide();
+      }
+    });
+
+    // タスク進捗モーダル: 記録する
+    $g4('g4TaskSaveBtn').on('click', function () {
+      var taskId    = $g4('g4TaskHidden').val();
+      var taskTitle = $g4('g4TaskSearch').val().trim();
+      var duration  = $g4('g4DurationSelect').val();
+      var memo      = $g4('g4TaskMemo').val().trim();
+      if (!taskId) { alert('タスクを選択してください'); return; }
+
+      var $btn = $(this);
+      var hasMemo = !!memo;
+      $btn.prop('disabled', true).css('opacity', '0.6');
+      if (hasMemo) {
+        $btn.html('<svg style="animation:spin 1s linear infinite;width:13px;height:13px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10" stroke-opacity="0.3"/><path d="M12 2a10 10 0 0 1 10 10"/></svg> AI要約中...');
+      }
+
+      var now = new Date().toISOString();
+      var durationMin = duration ? parseInt(duration, 10) : 0;
+
+      $.ajax({
+        url:  '/work-log/save',
+        type: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify({
+          itemId:      parseInt(taskId, 10),
+          durationMin: durationMin,
+          memo:        memo || null,
+          startedAt:   now,
+          endedAt:     now,
+          satisfaction: 1
+        })
+      })
+      .done(function(res) {
+        closeModal('g4TaskModal');
+        showExpModal(res.expTotal, res.mainTreeCurrentExp, res.mainTreeNextLvExp,
+                     res.aiTitle, res.aiSummary, res.workLogId, res.itemId);
+        if (res.mainTreeStagedUp && res.mainTreeStageName && window.sprout && window.sprout.stageUp) {
+          window._stageUpShouldReload = true;
+          setTimeout(function() { window.sprout.stageUp({ stageName: res.mainTreeStageName }); }, 1000);
+        }
+      })
+      .fail(function() {
+        alert('記録に失敗しました。もう一度お試しください。');
+      })
+      .always(function() {
+        $btn.prop('disabled', false).css('opacity', '');
+        if (hasMemo) {
+          $btn.html('<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> 記録する');
+        }
+      });
+    });
+
+    // 知識メモ: 文字数カウント
+    $g4('g4MemoText').on('input', function () {
+      $g4('g4MemoCount').text($(this).val().length);
+    });
+
+    // 知識メモモーダル: 閉じる
+    $g4('g4MemoClose').add($g4('g4MemoBdrop')).on('click', function () { closeModal('g4MemoModal'); });
+
+    // 知識メモモーダル: キャプチャする
+    $g4('g4MemoSaveBtn').on('click', function () {
+      var text = $g4('g4MemoText').val().trim();
+      if (!text) { alert('メモを入力してください'); return; }
+
+      var $btn = $(this);
+      $btn.prop('disabled', true).css('opacity', '0.6');
+      var now = new Date().toISOString().replace('Z', '000Z');
+
+      // 知識メモはworkLogとして保存（taskIdなし / duration 0）
+      // itemId が必須のため、メモ専用フロー（G-8で専用エンドポイント実装予定）では
+      // 現状スタブ扱いとし、EXP獲得ポップアップのみ表示する
+      closeModal('g4MemoModal');
+      showExpModal(10, 10, 1000, text.length > 50 ? text.slice(0, 50) + '…' : text);
+      $btn.prop('disabled', false).css('opacity', '');
+    });
+
+    // EXP獲得確認モーダル表示
+    function showExpModal(expGained, currentExp, nextLvExp, aiTitle, aiSummary, workLogId, itemId) {
+      $g4('g4ExpGainedText').text('+' + expGained + ' EXP');
+
+      // EXPバー計算
+      var cur  = currentExp  || 0;
+      var next = nextLvExp   || 1000;
+      var pct  = next > 0 ? Math.min(100, Math.round(cur / next * 100)) : 100;
+      $g4('g4ExpBarValues').text(cur.toLocaleString() + ' / ' + next.toLocaleString() + ' EXP');
+      $g4('g4ExpBarLabel').text('メインツリー');
+      $g4('g4ExpBarFill').css('width', '0%');
+
+      // 知識の実保存ブロック（workLogIdがある場合に表示）
+      var hasWorkLog = !!workLogId;
+      if (hasWorkLog) {
+        $g4('g4KnowledgeTitle').val(aiTitle || '');
+        $g4('g4KnowledgeSummary').val(aiSummary || '');
+        $g4('g4KnowledgeBlock').show();
+        $g4('g4ExpBtns').hide();
+        $g4('g4ExpSaveBtns').css('display', 'flex');
+        $g4('g4KnowledgeSaveBtn').data('workLogId', workLogId).data('itemId', itemId);
+      } else {
+        $g4('g4KnowledgeBlock').hide();
+        $g4('g4ExpBtns').show();
+        $g4('g4ExpSaveBtns').hide();
+      }
+
+      openModal('g4ExpModal');
+
+      // EXPバーアニメーション
+      setTimeout(function() { $g4('g4ExpBarFill').css('width', pct + '%'); }, 80);
+
+      // HUDのEXPバーもリアルタイム更新
+      _updateHudExp(cur, next);
+    }
+
+    // 知識の実を保存する
+    $g4('g4KnowledgeSaveBtn').on('click', function () {
+      var $btn = $(this);
+      var workLogId = $btn.data('workLogId');
+      var itemId    = $btn.data('itemId');
+      var title   = $g4('g4KnowledgeTitle').val().trim();
+      var summary = $g4('g4KnowledgeSummary').val().trim();
+      if (!title && !summary) { alert('タイトルまたは要約を入力してください'); return; }
+
+      $btn.prop('disabled', true).css('opacity', '0.6');
+      $.ajax({
+        url:  '/knowledge/save',
+        type: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify({ workLogId: workLogId, itemId: itemId, title: title, aiSummary: summary })
+      })
+      .done(function() { closeModal('g4ExpModal'); })
+      .fail(function() { alert('保存に失敗しました。もう一度お試しください。'); })
+      .always(function() { $btn.prop('disabled', false).css('opacity', ''); });
+    });
+
+    // 知識の実をスキップ
+    $g4('g4KnowledgeSkipBtn').on('click', function () { closeModal('g4ExpModal'); });
+
+    // HUD（上部EXPバー）をリアルタイム更新
+    function _updateHudExp(currentExp, nextLvExp) {
+      var pct = nextLvExp > 0 ? Math.min(100, Math.round(currentExp / nextLvExp * 100)) : 100;
+      var fill = document.getElementById('gardenHudExpFill');
+      if (fill) fill.style.width = pct + '%';
+      var curEl  = document.getElementById('gardenHudExpCur');
+      var nextEl = document.getElementById('gardenHudExpNext');
+      if (curEl)  curEl.textContent  = currentExp.toLocaleString();
+      if (nextEl) nextEl.textContent = nextLvExp.toLocaleString();
+    }
+
+    // EXP確認: OK
+    $g4('g4ExpOkBtn').on('click', function () { closeModal('g4ExpModal'); });
+
+    // Escキーで全モーダルを閉じる
+    $(document).on('keydown.g4', function (e) { if (e.key === 'Escape') closeAll(); });
+  }());
+  // ===== G-4 ここまで =====
 });

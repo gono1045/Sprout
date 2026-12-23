@@ -16,6 +16,10 @@ public class TagExpResult {
   private int    newLv;
   /** レベルアップしたか */
   private boolean leveledUp;
+  /** ステージアップしたか（種→芽 等） */
+  private boolean stagedUp;
+  /** ステージアップ後のステージ名 */
+  private String newStageName;
 
   public Long   getTagId()      { return tagId; }
   public void   setTagId(Long v)  { this.tagId = v; }
@@ -37,4 +41,10 @@ public class TagExpResult {
 
   public boolean isLeveledUp()      { return leveledUp; }
   public void    setLeveledUp(boolean v) { this.leveledUp = v; }
+
+  public boolean isStagedUp()       { return stagedUp; }
+  public void    setStagedUp(boolean v)  { this.stagedUp = v; }
+
+  public String getNewStageName()   { return newStageName; }
+  public void   setNewStageName(String v) { this.newStageName = v; }
 }
