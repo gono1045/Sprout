@@ -36,13 +36,14 @@ public class GlobalExceptionHandler {
   }
 
   /**
-   * 静的リソースが見つからない（favicon.ico等のブラウザ自動リクエストを含む）
-   * 想定内のため警告ログのみとし、404を返す
+   * 存在しないURL・静的リソース（favicon.ico等のブラウザ自動リクエストを含む）
+   * 想定内のためログは出さず、404ページを返す
    */
   @ExceptionHandler(NoResourceFoundException.class)
   @ResponseStatus(HttpStatus.NOT_FOUND)
-  public void handleNoResourceFound(NoResourceFoundException ex) {
+  public String handleNoResourceFound(NoResourceFoundException ex) {
     // ログ出力不要（favicon.ico等のノイズになるため）
+    return "error/404";
   }
 
   /**
