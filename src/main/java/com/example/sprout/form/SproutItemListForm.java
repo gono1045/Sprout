@@ -4,6 +4,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+
 import org.springframework.format.annotation.DateTimeFormat;
 
 import com.example.sprout.model.SproutItemListDetail;
@@ -13,6 +17,10 @@ public class SproutItemListForm extends SproutAbstractForm<SproutItemListDetail>
   /** タスクID */
   private Long id;
   /** タイトル */
+  @NotNull
+  // 全角スペース等のみも空欄扱いにする（画面側の trim() と揃える）
+  @Pattern(regexp = "(?s).*[^\\s\\p{javaWhitespace}\\p{Zs}\\uFEFF].*")
+  @Size(max = 255)
   private String title;
   /** ステータスコード */
   private Integer statusCd;
@@ -26,6 +34,7 @@ public class SproutItemListForm extends SproutAbstractForm<SproutItemListDetail>
   @DateTimeFormat(pattern = "yyyy/MM/dd")
   private LocalDate deadline;
   /** 詳細 */
+  @Size(max = 255)
   private String detail;
   /** 更新日 */
   private LocalDateTime updateAt;
@@ -159,7 +168,8 @@ public class SproutItemListForm extends SproutAbstractForm<SproutItemListDetail>
    * @param detail 詳細
    */
   public void setDetail(String detail) {
-    this.detail = detail;
+    // フォーム送信の改行(CRLF)は、入力欄の文字数と同じく1文字として扱う
+    this.detail = detail == null ? null : detail.replace("\r\n", "\n");
   }
 
   /**
