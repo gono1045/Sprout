@@ -62,4 +62,18 @@ public class SproutStreak {
 
   public LocalDate getShieldExpiresDate() { return shieldExpiresDate; }
   public void setShieldExpiresDate(LocalDate shieldExpiresDate) { this.shieldExpiresDate = shieldExpiresDate; }
+
+  /**
+   * 画面に表示する連続記録日数。
+   * 最終記録日が昨日より前で、有効なシールドもない場合は途切れているため0を返す。
+   * DBの値は変更しない（リセットは次の作業記録時に行う）。
+   */
+  public int getDisplayStreak(LocalDate today) {
+    if (lastRecordedDate == null) {
+      return 0;
+    }
+    boolean recent = !lastRecordedDate.isBefore(today.minusDays(1));
+    boolean shielded = shieldExpiresDate != null && !today.isAfter(shieldExpiresDate);
+    return recent || shielded ? currentStreak : 0;
+  }
 }

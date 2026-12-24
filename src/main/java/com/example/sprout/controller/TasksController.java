@@ -38,7 +38,7 @@ public class TasksController {
         stats.setYearTaskCount(      streakStatsDao.countWorkLogSince(userId,  today.withDayOfYear(1)));
         stats.setYearKnowledgeCount( streakStatsDao.countKnowledgeSince(userId, today.withDayOfYear(1)));
         SproutStreak streak = sproutStreakDao.selectByUserId(userId);
-        stats.setStreakDays(streak != null ? streak.getCurrentStreak() : 0);
+        stats.setStreakDays(streak != null ? streak.getDisplayStreak(today) : 0);
 
         model.addAttribute("loginId", sproutUserDetails.getLoginId());
         model.addAttribute("streakStats", stats);
