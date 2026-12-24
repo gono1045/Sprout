@@ -1,9 +1,13 @@
 package com.example.sprout.controller;
 
+import jakarta.validation.Valid;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -45,13 +49,17 @@ public class WorkLogController {
    */
   @PostMapping("/save")
   @ResponseBody
-  public WorkLogResult save(@RequestBody WorkLogForm form) {
+  public ResponseEntity<WorkLogResult> save(
+      @Valid @RequestBody WorkLogForm form, BindingResult bindingResult) {
+    if (bindingResult.hasErrors()) {
+      return ResponseEntity.badRequest().build();
+    }
     log.info("[WorkLog] POST /work-log/save itemId={} durationMin={} hasMemo={}",
         form.getItemId(), form.getDurationMin(),
         form.getMemo() != null && !form.getMemo().isBlank());
     WorkLogResult result = workLogService.save(form);
     log.info("[WorkLog] 保存完了 workLogId={} expTotal={} hasAiSummary={}",
         result.getWorkLogId(), result.getExpTotal(), result.getAiSummary() != null);
-    return result;
+    return ResponseEntity.ok(result);
   }
 }

@@ -1,5 +1,8 @@
 package com.example.sprout.controller;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -89,5 +92,42 @@ class SproutItemListControllerTest {
             .param("id", "1")
             .with(user(mockUserDetails())))
         .andExpect(status().isOk());
+  }
+
+  @Test
+  @DisplayName("POST /task/new — タイトルが空欄・空白のみ・256文字、詳細が256文字なら400で保存しない")
+  void createTask_invalidInput_returns400() throws Exception {
+    String[][] cases = {
+        {"", ""}, {"  \u3000 ", ""}, {"a".repeat(256), ""}, {"ok", "a".repeat(256)}};
+    for (String[] c : cases) {
+      mockMvc.perform(post("/task/new")
+              .param("title", c[0])
+              .param("detail", c[1])
+              .with(user(mockUserDetails())))
+          .andExpect(status().isBadRequest());
+    }
+    verify(sproutItemListService, never()).insert(any());
+  }
+
+  @Test
+  @DisplayName("POST /task/new — 上限ちょうど（改行CRLFは1文字）なら200")
+  void createTask_maxLength_returns200() throws Exception {
+    mockMvc.perform(post("/task/new")
+            .param("title", "a".repeat(255))
+            .param("detail", "a".repeat(253) + "\r\na")
+            .with(user(mockUserDetails())))
+        .andExpect(status().isOk());
+    verify(sproutItemListService).insert(any());
+  }
+
+  @Test
+  @DisplayName("POST /task/update — タイトルが空欄なら400で更新しない")
+  void updateTask_blankTitle_returns400() throws Exception {
+    mockMvc.perform(post("/task/update")
+            .param("id", "1")
+            .param("title", " ")
+            .with(user(mockUserDetails())))
+        .andExpect(status().isBadRequest());
+    verify(sproutItemListService, never()).update(any());
   }
 }

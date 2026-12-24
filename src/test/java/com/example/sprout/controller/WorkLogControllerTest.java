@@ -1,5 +1,7 @@
 package com.example.sprout.controller;
 
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
@@ -76,5 +78,16 @@ class WorkLogControllerTest {
             .contentType(MediaType.APPLICATION_JSON)
             .content("{}"))
         .andExpect(status().is3xxRedirection());
+  }
+
+  @Test
+  @DisplayName("POST /work-log/save — メモが201文字なら400で保存しない")
+  void save_tooLongMemo_returns400() throws Exception {
+    mockMvc.perform(post("/work-log/save")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"itemId\":1,\"durationMin\":60,\"memo\":\"" + "a".repeat(201) + "\"}")
+            .with(user(mockUserDetails())))
+        .andExpect(status().isBadRequest());
+    verify(workLogService, never()).save(any());
   }
 }

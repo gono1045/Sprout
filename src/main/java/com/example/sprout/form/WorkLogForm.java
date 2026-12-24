@@ -1,5 +1,7 @@
 package com.example.sprout.form;
 
+import jakarta.validation.constraints.Size;
+
 /**
  * 工数記録フォーム（フロントエンドからのリクエストボディ）
  */
@@ -16,6 +18,7 @@ public class WorkLogForm {
   /** 達成感（1〜5） */
   private int satisfaction;
   /** 気づきメモ */
+  @Size(max = 200)
   private String memo;
 
   public Long getItemId() { return itemId; }

@@ -388,7 +388,7 @@ html.dark .modal-root .btn-delete:hover { background: #341818; border-color: #7A
           <label class="field-label" for="title">
             タイトル <span class="required">必須</span>
           </label>
-          <input type="text" th:field="*{title}" id="title" autocomplete="off" required
+          <input type="text" th:field="*{title}" id="title" autocomplete="off" required maxlength="255"
                  class="field-input" placeholder="タスクのタイトルを入力"/>
           <div th:if="${#fields.hasErrors('title')}" th:errors="*{title}" class="field-err"></div>
         </div>
@@ -495,7 +495,7 @@ html.dark .modal-root .btn-delete:hover { background: #341818; border-color: #7A
           <label class="field-label" for="detail">
             詳細 <span class="hint">任意</span>
           </label>
-          <textarea th:field="*{detail}" id="detail" autocomplete="off"
+          <textarea th:field="*{detail}" id="detail" autocomplete="off" maxlength="255"
                     class="field-textarea" placeholder="作業メモ・参考リンクなど" rows="4"></textarea>
           <div th:if="${#fields.hasErrors('detail')}" th:errors="*{detail}" class="field-err"></div>
         </div>

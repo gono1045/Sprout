@@ -4,10 +4,14 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import jakarta.validation.Valid;
+
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -150,14 +154,19 @@ public class SproutItemListController {
    */
   @PostMapping("/task/new")
   @ResponseBody
-  public SproutItemListForm createNewTask(@ModelAttribute SproutItemListForm form) {
+  public ResponseEntity<SproutItemListForm> createNewTask(
+      @Valid @ModelAttribute SproutItemListForm form, BindingResult bindingResult) {
+
+    if (bindingResult.hasErrors()) {
+      return ResponseEntity.badRequest().build();
+    }
 
     form.setUpdateAt(LocalDateTime.now());
     SproutItemListDetail model = form.createModel();
     sproutItemListService.insert(model);
 
     form.setId(model.getId());
-    return form;
+    return ResponseEntity.ok(form);
   }
 
   /**
@@ -166,12 +175,17 @@ public class SproutItemListController {
    */
   @PostMapping("/task/update")
   @ResponseBody
-  public SproutItemListForm updateTask(@ModelAttribute SproutItemListForm form) {
+  public ResponseEntity<SproutItemListForm> updateTask(
+      @Valid @ModelAttribute SproutItemListForm form, BindingResult bindingResult) {
+
+    if (bindingResult.hasErrors()) {
+      return ResponseEntity.badRequest().build();
+    }
 
     form.setUpdateAt(LocalDateTime.now());
     sproutItemListService.update(form.createModel());
 
-    return form;
+    return ResponseEntity.ok(form);
   }
 
   /**
