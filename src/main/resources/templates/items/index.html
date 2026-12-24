@@ -89,6 +89,8 @@
     }
     .btn-buy:hover:not(:disabled), .btn-use:hover:not(:disabled) { filter: brightness(1.12); }
     .btn-buy:disabled, .btn-use:disabled { opacity: .4; cursor: not-allowed; }
+    .buy-shortage { font-size: 11px; font-weight: 600; color: #b91c1c; text-align: right; }
+    html.dark .buy-shortage { color: #fca5a5; }
 
     .mebuki-balance {
       display: flex; align-items: center; gap: 6px;
@@ -177,6 +179,9 @@
               <span class="btn-buy-label">購入</span>
             </button>
           </div>
+          <div class="buy-shortage"
+               th:hidden="${mebukiWater >= item.costMebuki}"
+               th:text="'あと ' + ${item.costMebuki - mebukiWater} + ' 足りません'"></div>
         </div>
       </div>
       <div th:if="${#lists.isEmpty(allItems)}"
@@ -341,6 +346,11 @@
       document.querySelectorAll('.btn-buy').forEach(function(btn) {
         var cost = parseInt(btn.dataset.cost, 10);
         btn.disabled = balance < cost;
+        var shortage = btn.closest('.item-card').querySelector('.buy-shortage');
+        if (shortage) {
+          shortage.hidden = balance >= cost;
+          shortage.textContent = 'あと ' + (cost - balance) + ' 足りません';
+        }
       });
     }
 
