@@ -1,5 +1,6 @@
 package com.example.sprout.controller;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -97,7 +98,7 @@ public class SproutItemListController {
     model.addAttribute("mainTreeExp",         expInStage);
     model.addAttribute("mainTreeNextLvExp",   expToNext);
     SproutStreak streak  = streakDao.selectByUserId(userId);
-    int currentStreak    = streak != null ? streak.getCurrentStreak() : 0;
+    int currentStreak    = streak != null ? streak.getDisplayStreak(LocalDate.now()) : 0;
     model.addAttribute("currentStreak",       currentStreak);
     model.addAttribute("gardenSlots",         gardenService.findGardenSlots(userId));
     model.addAttribute("tagList",             sproutTagListService.selectAll());
