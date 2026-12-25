@@ -6,7 +6,9 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.TimeZone;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -155,6 +157,34 @@ class WorkLogServiceImplTest {
 
     assertThat(result).isNotNull();
     verify(workLogDao).insert(any(SproutWorkLog.class));
+  }
+
+  @Test
+  @DisplayName("save — UTC の開始・終了時刻が日本時間に変換されて保存される")
+  void save_utcTimestamps_areConvertedToTokyoTime() {
+    TimeZone original = TimeZone.getDefault();
+    TimeZone.setDefault(TimeZone.getTimeZone("Asia/Tokyo"));
+    try {
+      WorkLogForm form = buildForm(30, 2, ITEM_ID,
+          "2026-12-31T14:45:00.000Z", "2026-12-31T15:15:00.000Z");
+
+      when(accessControlService.getLoginUserId()).thenReturn(USER_ID);
+      when(expCalculatorService.calcExp(30, 2)).thenReturn(35);
+      when(tagListService.selectTagsByItemId(ITEM_ID)).thenReturn(List.of());
+      when(expCalculatorService.distributeExp(eq(USER_ID), any(), eq(35)))
+          .thenReturn(List.of());
+
+      sut.save(form);
+
+      ArgumentCaptor<SproutWorkLog> captor = ArgumentCaptor.forClass(SproutWorkLog.class);
+      verify(workLogDao).insert(captor.capture());
+      assertThat(captor.getValue().getStartedAt())
+          .isEqualTo(LocalDateTime.of(2026, 12, 31, 23, 45));
+      assertThat(captor.getValue().getEndedAt())
+          .isEqualTo(LocalDateTime.of(2027, 1, 1, 0, 15));
+    } finally {
+      TimeZone.setDefault(original);
+    }
   }
 
   // ===== helper =====
