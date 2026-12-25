@@ -1,8 +1,10 @@
 package com.example.sprout.service;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
+import java.time.ZoneId;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -38,10 +40,6 @@ import org.slf4j.LoggerFactory;
 public class WorkLogServiceImpl implements WorkLogService {
 
   private static final Logger logger = LoggerFactory.getLogger(WorkLogServiceImpl.class);
-
-  private static final DateTimeFormatter ISO_FORMATTER =
-      DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'")
-          .withZone(java.time.ZoneOffset.UTC);
 
   private static final int DAILY_EXP_LIMIT = 200;
 
@@ -290,14 +288,14 @@ public class WorkLogServiceImpl implements WorkLogService {
 
   // ===== private =====
 
+  /** 画面から届く UTC の時刻（末尾 Z）を、サーバーのタイムゾーンの日時に変換する */
   private LocalDateTime parseIso(String iso) {
     if (iso == null || iso.isBlank()) return LocalDateTime.now();
     try {
-      return LocalDateTime.parse(iso, ISO_FORMATTER);
-    } catch (Exception e) {
-      // フォールバック: 末尾 Z なし
-      return LocalDateTime.parse(iso.replace("Z", ""),
-          DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS"));
+      return LocalDateTime.ofInstant(Instant.parse(iso), ZoneId.systemDefault());
+    } catch (DateTimeParseException e) {
+      // フォールバック: 末尾 Z なしはそのままの日時とみなす
+      return LocalDateTime.parse(iso);
     }
   }
 }
