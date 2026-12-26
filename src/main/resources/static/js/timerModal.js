@@ -353,6 +353,11 @@ var timerModal = (function () {
     _$id('timerPhaseResult').hide();
     _$id('timerCloseBtn').hide();
 
+    // AI要約に失敗した場合はメモの先頭が入るため、見出しを切り替える
+    _$id('timerAiLabelText').text(result.aiSummaryFailed
+      ? 'AI要約できなかったため、メモの先頭50文字を入れています'
+      : 'AI が気づきをまとめました');
+
     // タイトル・要約を編集欄にセット
     _$id('timerAiTitleInput').val(result.aiTitle || '');
     _$id('timerAiSummaryTextarea').val(result.aiSummary || '');
