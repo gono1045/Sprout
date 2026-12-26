@@ -212,4 +212,13 @@ public class SproutTagList {
   public String getStageName() {
     return SproutStage.fromLv(lv).getStageName();
   }
+
+  /** 次のステージまでの進み具合（0〜100）を返す。最終ステージは100。 */
+  public int getExpPct() {
+    SproutStage stage = SproutStage.fromLv(lv);
+    int prevMin = stage.getMinExp();
+    int nextMin = stage.nextMinExp();
+    if (nextMin <= prevMin) return 100;
+    return Math.max(0, Math.min(100, (exp - prevMin) * 100 / (nextMin - prevMin)));
+  }
 }

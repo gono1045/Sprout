@@ -190,7 +190,7 @@
                 <td class="px-4 py-3" th:text="${item.statusName}">未着手</td>
                 <td class="px-4 py-3" th:text="${item.priorityName}">中</td>
                 <td class="px-4 py-3 text-right">
-                  <a th:href="@{/tasks(itemId=${item.id})}"
+                  <a th:if="${item.statusCd != 3}" th:href="@{/tasks(itemId=${item.id})}"
                      class="inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors duration-150"
                      style="background: rgba(45,74,56,0.1); color: var(--garden-text);"
                      onmouseover="this.style.background='rgba(45,74,56,0.2)'"

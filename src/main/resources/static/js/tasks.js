@@ -60,9 +60,18 @@ $(function () {
         item._tagIds = itemTagMap[item.id] || [];
       });
       renderTable(getFilteredItems());
+      openTimerFromQuery();
     }).fail(function() {
       sprout.message.toast({ message: 'タスクの読み込みに失敗しました', type: 'error' });
     });
+  }
+
+  // タグ詳細の「記録」から来た場合は、対象タスクのタイマー画面を開く
+  function openTimerFromQuery() {
+    var itemId = new URLSearchParams(location.search).get('itemId');
+    if (!/^\d+$/.test(itemId || '')) return;
+    history.replaceState(null, '', location.pathname);
+    $(_this.tableId).find('.btn-measure[data-item-id="' + itemId + '"]').trigger('click');
   }
 
   function loadTags() {
