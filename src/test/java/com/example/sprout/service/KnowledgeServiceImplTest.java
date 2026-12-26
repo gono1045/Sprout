@@ -136,6 +136,25 @@ class KnowledgeServiceImplTest {
     verify(knowledgeDao).update(knowledgeId, "新タイトル", "新要約", USER_ID);
   }
 
+  // ===== saveMemo =====
+
+  @Test
+  @DisplayName("saveMemo — タスクと作業記録に紐づけず、メモ全文を本文にして登録する")
+  void saveMemo_insertsKnowledgeWithoutTask() {
+    when(accessControlService.getLoginUserId()).thenReturn(USER_ID);
+    when(tagListService.selectTagsByItemId(null)).thenReturn(List.of());
+
+    sut.saveMemo("タイトル", "メモ全文");
+
+    ArgumentCaptor<SproutKnowledge> captor = ArgumentCaptor.forClass(SproutKnowledge.class);
+    verify(knowledgeDao).insert(captor.capture());
+    assertThat(captor.getValue().getItemId()).isNull();
+    assertThat(captor.getValue().getWorkLogId()).isNull();
+    assertThat(captor.getValue().getTitle()).isEqualTo("タイトル");
+    assertThat(captor.getValue().getAiSummary()).isEqualTo("メモ全文");
+    verify(knowledgeTagDao, never()).insertBatch(anyList());
+  }
+
   // ===== merge =====
 
   @Test

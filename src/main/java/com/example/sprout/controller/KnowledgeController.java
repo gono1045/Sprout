@@ -28,6 +28,7 @@ import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 
 import com.example.sprout.dao.WorkLogDao;
+import com.example.sprout.form.CaptureMemoForm;
 import com.example.sprout.form.DeleteBulkKnowledgeForm;
 import com.example.sprout.form.MergeKnowledgeForm;
 import com.example.sprout.form.MergeSuggestForm;
@@ -69,6 +70,12 @@ public class KnowledgeController {
 
   @Autowired
   private AccessControlService accessControlService;
+
+  /** 知識メモの最大文字数（画面の maxlength と合わせる） */
+  private static final int MEMO_MAX_LENGTH = 200;
+
+  /** 知識タイトルの最大文字数（title 列の長さ） */
+  private static final int TITLE_MAX_LENGTH = 100;
 
   private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper()
       .registerModule(new JavaTimeModule())
@@ -133,6 +140,30 @@ public class KnowledgeController {
         .filter(TagExpResult::isLeveledUp)
         .map(t -> t.getTagName() + " (Lv." + t.getNewLv() + ")")
         .collect(Collectors.toList()));
+    return ResponseEntity.ok(resp);
+  }
+
+  /**
+   * ホームの知識メモを保存する。
+   * AIにはタイトルだけを付けさせ、本文は入力されたメモを全文そのまま保存する。
+   */
+  @PostMapping("/capture")
+  @ResponseBody
+  public ResponseEntity<Map<String, Object>> capture(@RequestBody CaptureMemoForm form) {
+    String memo = form.getMemo() == null ? "" : form.getMemo().trim();
+    if (memo.isEmpty() || memo.length() > MEMO_MAX_LENGTH) {
+      return ResponseEntity.badRequest().build();
+    }
+
+    AiSummaryResult aiResult = aiSummaryService.summarize(memo);
+    String title = aiResult.isFallback() ? null : aiResult.getTitle();
+    if (title != null && title.length() > TITLE_MAX_LENGTH) {
+      title = title.substring(0, TITLE_MAX_LENGTH);
+    }
+    knowledgeService.saveMemo(title, memo);
+
+    Map<String, Object> resp = new HashMap<>();
+    resp.put("titleGenerated", title != null);
     return ResponseEntity.ok(resp);
   }
 

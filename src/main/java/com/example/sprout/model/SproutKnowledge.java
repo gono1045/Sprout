@@ -29,12 +29,12 @@ public class SproutKnowledge {
   @Column(name = "user_id", nullable = false)
   private Long userId;
 
-  /** 元WorkLogID（トレーサビリティ） */
-  @Column(name = "work_log_id", nullable = false)
+  /** 元WorkLogID（トレーサビリティ）。知識メモと統合した実は null */
+  @Column(name = "work_log_id")
   private Long workLogId;
 
-  /** 元タスクID */
-  @Column(name = "item_id", nullable = false)
+  /** 元タスクID。知識メモと統合した実は null */
+  @Column(name = "item_id")
   private Long itemId;
 
   /** 知識のタイトル（20文字以内、AIが生成 or ユーザーが編集） */
