@@ -1353,15 +1353,26 @@ $(function () {
       if (!text) { alert('メモを入力してください'); return; }
 
       var $btn = $(this);
-      $btn.prop('disabled', true).css('opacity', '0.6');
-      var now = new Date().toISOString().replace('Z', '000Z');
+      var label = $btn.text();
+      $btn.prop('disabled', true).css('opacity', '0.6').text('保存中…');
 
-      // 知識メモはworkLogとして保存（taskIdなし / duration 0）
-      // itemId が必須のため、メモ専用フロー（G-8で専用エンドポイント実装予定）では
-      // 現状スタブ扱いとし、EXP獲得ポップアップのみ表示する
-      closeModal('g4MemoModal');
-      showExpModal(10, 10, 1000, text.length > 50 ? text.slice(0, 50) + '…' : text);
-      $btn.prop('disabled', false).css('opacity', '');
+      $.ajax({
+        url:  '/knowledge/capture',
+        type: 'POST',
+        contentType: 'application/json',
+        // ログイン切れで画面(HTML)が返った場合を失敗として扱う
+        dataType: 'json',
+        data: JSON.stringify({ memo: text })
+      })
+      .done(function(res) {
+        closeModal('g4MemoModal');
+        sprout.message.toast({
+          message: res.titleGenerated ? '知識メモを保存しました' : '保存しました（タイトルはAIで付けられませんでした）',
+          type: 'success'
+        });
+      })
+      .fail(function() { sprout.message.toast({ message: '知識メモの保存に失敗しました', type: 'error' }); })
+      .always(function() { $btn.prop('disabled', false).css('opacity', '').text(label); });
     });
 
     // EXP獲得確認モーダル表示

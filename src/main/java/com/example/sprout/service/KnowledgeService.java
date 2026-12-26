@@ -36,6 +36,14 @@ public interface KnowledgeService {
   List<TagExpResult> saveFromWorkLog(Long workLogId, Long itemId, String title, String aiSummary);
 
   /**
+   * ホームの知識メモを、タスクに紐づけずに知識の実として保存する。
+   *
+   * @param title 知識のタイトル（null可）
+   * @param memo  入力されたメモ（全文をそのまま本文にする）
+   */
+  void saveMemo(String title, String memo);
+
+  /**
    * 知識の実のタイトルと要約を更新する。
    *
    * @param id        木の実ID

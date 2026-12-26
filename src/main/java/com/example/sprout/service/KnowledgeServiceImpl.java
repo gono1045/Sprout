@@ -112,6 +112,12 @@ public class KnowledgeServiceImpl implements KnowledgeService {
 
   @Override
   @Transactional
+  public void saveMemo(String title, String memo) {
+    saveFromWorkLog(null, null, title, memo);
+  }
+
+  @Override
+  @Transactional
   public KnowledgeUpdateResult update(Long id, String title, String aiSummary) {
     Long userId = accessControlService.getLoginUserId();
     knowledgeDao.update(id, title, aiSummary, userId);
