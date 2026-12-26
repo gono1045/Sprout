@@ -1310,6 +1310,8 @@ $(function () {
         url:  '/work-log/save',
         type: 'POST',
         contentType: 'application/json',
+        // ログイン切れで画面(HTML)が返った場合を失敗として扱う
+        dataType: 'json',
         data: JSON.stringify({
           itemId:      parseInt(taskId, 10),
           durationMin: durationMin,
@@ -1425,6 +1427,8 @@ $(function () {
         url:  '/knowledge/save',
         type: 'POST',
         contentType: 'application/json',
+        // ログイン切れで画面(HTML)が返った場合を失敗として扱う
+        dataType: 'json',
         data: JSON.stringify({ workLogId: workLogId, itemId: itemId, title: title, aiSummary: summary })
       })
       .done(function() { closeModal('g4ExpModal'); })
