@@ -9,7 +9,11 @@ import org.springframework.security.config.annotation.web.builders.WebSecurity;
 import org.springframework.security.config.annotation.web.configuration.WebSecurityCustomizer;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
+
+import jakarta.servlet.http.HttpServletResponse;
 
 import com.example.sprout.security.SproutUserDetailsService;
 
@@ -61,11 +65,32 @@ public class SecurityConfig {
             })
             .permitAll())
 
+        // ログイン切れの通信には、ログイン画面への転送ではなく401を返す
+        // （転送すると画面側が成功と判断してしまう）
+        .exceptionHandling(handling -> handling
+            .authenticationEntryPoint(authenticationEntryPoint()))
+
         .logout(logout -> logout
             .logoutUrl("/logout")
             .logoutSuccessUrl("/login"));
 
     return http.build();
+  }
+
+  /**
+   * 未ログイン時の応答。画面の移動（Acceptにtext/htmlを含む）はログイン画面へ転送し、
+   * それ以外の通信は401を返す。
+   */
+  private AuthenticationEntryPoint authenticationEntryPoint() {
+    AuthenticationEntryPoint loginPage = new LoginUrlAuthenticationEntryPoint("/login");
+    return (request, response, exception) -> {
+      String accept = request.getHeader("Accept");
+      if (accept != null && accept.contains("text/html")) {
+        loginPage.commence(request, response, exception);
+      } else {
+        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+      }
+    };
   }
 
   @Bean

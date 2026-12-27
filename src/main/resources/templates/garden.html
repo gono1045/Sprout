@@ -433,7 +433,13 @@
         removeBtn.addEventListener('click', function () {
           if (!currentSlot) return;
           fetch('/garden/slot/' + currentSlot.slotNo, { method: 'DELETE', headers: {'X-CSRF-TOKEN': getCsrf()} })
-            .then(function (r) { if (r.ok) location.reload(); });
+            .then(function (r) {
+              if (r.ok) {
+                location.reload();
+              } else {
+                alert('タグの解除に失敗しました。もう一度お試しください。');
+              }
+            });
         });
 
         function assignTag(slotNo, tagId, tagName) {
@@ -445,6 +451,8 @@
             if (r.ok) {
               closeModal();
               showGardenPlantAnim(tagName || 'タグ');
+            } else {
+              alert('タグの設定に失敗しました。もう一度お試しください。');
             }
           });
         }
