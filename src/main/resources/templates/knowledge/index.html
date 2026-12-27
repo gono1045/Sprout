@@ -665,10 +665,8 @@
         .then(function(res) {
           console.log('[KN update] status=' + res.status + ' ok=' + res.ok);
           if (!res.ok) throw new Error('server error: ' + res.status);
-          return res.json().catch(function(e) {
-            console.log('[KN update] json parse failed, continuing without EXP data', e);
-            return {};
-          });
+          // ログイン切れで画面(HTML)が返った場合はここで失敗になる
+          return res.json();
         })
         .then(function(data) {
           console.log('[KN update] data=', data);
@@ -684,6 +682,7 @@
         .catch(function(e) {
           console.error('[KN update] catch:', e);
           saveBtn.disabled = false; saveBtn.textContent = '更新';
+          alert('更新に失敗しました。もう一度お試しください。');
         });
       });
     }
