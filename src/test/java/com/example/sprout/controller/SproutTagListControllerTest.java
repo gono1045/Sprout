@@ -61,10 +61,10 @@ class SproutTagListControllerTest {
   }
 
   @Test
-  @DisplayName("GET /tags/all (未認証) — リダイレクト")
-  void getAllTags_unauthenticated_redirects() throws Exception {
+  @DisplayName("GET /tags/all (未認証) — 401")
+  void getAllTags_unauthenticated_returnsUnauthorized() throws Exception {
     mockMvc.perform(get("/tags/all"))
-        .andExpect(status().is3xxRedirection());
+        .andExpect(status().isUnauthorized());
   }
 
   @Test

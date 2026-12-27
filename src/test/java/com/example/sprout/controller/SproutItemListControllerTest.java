@@ -58,7 +58,7 @@ class SproutItemListControllerTest {
   @Test
   @DisplayName("GET / (未認証) — ログイン画面にリダイレクト")
   void getRoot_unauthenticated_redirectsToLogin() throws Exception {
-    mockMvc.perform(get("/"))
+    mockMvc.perform(get("/").header("Accept", "text/html"))
         .andExpect(status().is3xxRedirection());
   }
 

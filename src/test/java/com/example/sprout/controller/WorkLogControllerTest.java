@@ -72,12 +72,12 @@ class WorkLogControllerTest {
   }
 
   @Test
-  @DisplayName("POST /work-log/save (未認証) — リダイレクト")
-  void save_unauthenticated_redirects() throws Exception {
+  @DisplayName("POST /work-log/save (未認証) — 401")
+  void save_unauthenticated_returnsUnauthorized() throws Exception {
     mockMvc.perform(post("/work-log/save")
             .contentType(MediaType.APPLICATION_JSON)
             .content("{}"))
-        .andExpect(status().is3xxRedirection());
+        .andExpect(status().isUnauthorized());
   }
 
   @Test

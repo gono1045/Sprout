@@ -232,6 +232,7 @@ sprout.util = (function() {
         },
         error: function(xhr, status, err) {
           console.error('sendForm Ajax error:', err);
+          sprout.message.toast({ message: '処理に失敗しました', type: 'error' });
         }
       });
     }

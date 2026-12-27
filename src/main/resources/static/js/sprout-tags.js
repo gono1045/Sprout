@@ -897,6 +897,11 @@ sprout.tags = (function() {
         tagColor: tag.tagColor,
         tagSortOrder: tag.tagSortOrder
       })
+    }).fail(function () {
+      sprout.message.toast({
+        message: 'タグの保存に失敗しました',
+        type: 'error'
+      });
     });
   }
 
